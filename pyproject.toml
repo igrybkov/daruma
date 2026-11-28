@@ -43,7 +43,7 @@ test = [
     # Mutation testing (make mutate, make mutate-diff): docs/testing.md.
     # Its scripts change mutmut's internals, so the version is pinned, and
     # the tests that guard them run wherever the tests do.
-    "mutmut==3.8.1",
+    "mutmut==3.9.0",
 ]
 # The pixel packages, installed editable: the drawing layer, the shapes
 # and the personas (pixel/*/pyproject.toml).

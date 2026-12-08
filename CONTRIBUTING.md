@@ -195,7 +195,8 @@ bring one under the limit, drop its entry (for complexipy, run
 ## Pull requests
 
 Show the change in the pull request itself. A reviewer should see what
-changed without a checkout and without opening a CI run.
+changed without a checkout and without opening a CI run. The
+[template](.github/pull_request_template.md) has a place for them.
 
 - Put pictures in the description for every change people can see: a
   screen, a persona, a frame, a prompt, a GIF.

@@ -582,15 +582,23 @@ substitutions:
 | `emoji` | Looks | Flash, about |
 |---|---|---|
 | `none` (default) | no emoji | 0 |
-| `noto_mono` | Noto Emoji, in the text's color; joined emoji show their parts | 220 KB |
-| `noto_color` | Noto Color Emoji | 780 to 900 KB |
-| `twemoji` | Twemoji | 780 to 900 KB |
+| `noto_mono` | Noto Emoji, in the text's color; joined emoji show their parts | 130 KB |
+| `noto_color` | Noto Color Emoji | 460 to 540 KB |
+| `twemoji` | Twemoji | 460 to 540 KB |
 
 The color styles draw joined emoji (👨‍💻), flags and keycaps as one
 picture. Soft edges blend into the background and cost about 15 percent
-more than sharp ones. The flash numbers hold two sets: one for app text
-and one for the menu's small text. A font gets its own set for each emoji
-size, so fonts of one size share theirs.
+more than sharp ones.
+
+The device stores one set of emoji, at the size of the largest text.
+Smaller text, such as the menu's, shrinks those emoji as it draws them.
+For the sharpest small emoji, give each size its own set. That costs
+about 65 percent more flash:
+
+```yaml
+daruma_text:
+  shrink: false
+```
 
 Skin tones: every emoji that takes one is stored once, in `emoji_skin_tone`.
 A tone in the text picks nothing, so 👋🏿 and 👋🏻 both draw in yours.

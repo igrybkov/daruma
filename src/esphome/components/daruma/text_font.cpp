@@ -18,7 +18,8 @@ static std::vector<TextFont *> &registry() {
   return fonts;
 }
 
-TextFont::TextFont(esphome::font::Font *base, const EmojiSet *emoji) : base_(base), emoji_(emoji) {
+TextFont::TextFont(esphome::font::Font *base, const EmojiSet *emoji, int emoji_size)
+    : base_(base), emoji_(emoji), emoji_size_(emoji_size) {
   registry().push_back(this);
 }
 
@@ -40,10 +41,18 @@ int TextFont::run_advance_(const std::string &run, int *x_offset) {
   return *x_offset + width;
 }
 
+int TextFont::emoji_width_(const EmojiGlyph &g) const {
+  return this->emoji_size_ == 0 ? g.width : emoji_scaled(g.width, this->emoji_size_, this->emoji_->size);
+}
+
+int TextFont::emoji_height_(const EmojiGlyph &g) const {
+  return this->emoji_size_ == 0 ? g.height : emoji_scaled(g.height, this->emoji_size_, this->emoji_->size);
+}
+
 int TextFont::emoji_top_(int y, const EmojiGlyph &g) const {
   // Centered on the middle of the capitals.
   const int middle = y + this->base_->get_baseline() - this->base_->get_capheight() / 2;
-  return middle - g.height / 2;
+  return middle - this->emoji_height_(g) / 2;
 }
 
 // True when every byte is ASCII: no emoji, and the base font draws it alone.
@@ -70,7 +79,7 @@ void TextFont::measure(const char *text, int *width, int *x_offset, int *baselin
     if (p.emoji == NO_EMOJI)
       advance = this->run_advance_(s.substr(p.begin, p.end - p.begin), &offset);
     else
-      advance = this->emoji_->glyphs[p.emoji].width + 2 * EMOJI_GAP;
+      advance = this->emoji_width_(this->emoji_->glyphs[p.emoji]) + 2 * EMOJI_GAP;
     if (!started)
       first = offset;
     started = true;
@@ -98,20 +107,31 @@ void TextFont::print(int x, int y, Display *display, Color color, const char *te
     } else {
       const EmojiGlyph &g = this->emoji_->glyphs[p.emoji];
       this->draw_emoji_(display, pen + EMOJI_GAP, this->emoji_top_(y, g), g, color, background);
-      pen += g.width + 2 * EMOJI_GAP;
+      pen += this->emoji_width_(g) + 2 * EMOJI_GAP;
     }
   }
 }
 
 static uint8_t mix(uint8_t from, uint8_t to, int a, int max) { return (uint8_t) (from + (to - from) * a / max); }
 
+static Color blend(Color background, Color c, int a, int max) {
+  if (a == max)
+    return c;
+  return Color(mix(background.r, c.r, a, max), mix(background.g, c.g, a, max), mix(background.b, c.b, a, max));
+}
+
 void TextFont::draw_emoji_(Display *display, int x, int y, const EmojiGlyph &g, Color color, Color background) const {
-  emoji_pixels(*this->emoji_, g, [&](int px, int py, int rgb565, int a, int max) {
-    const Color c = rgb565 < 0 ? color : from_565((uint16_t) rgb565);
-    const Color out = a == max ? c
-                               : Color(mix(background.r, c.r, a, max), mix(background.g, c.g, a, max),
-                                       mix(background.b, c.b, a, max));
-    display->draw_pixel_at(x + px, y + py, out);
+  const int w = this->emoji_width_(g), h = this->emoji_height_(g);
+  if (w == g.width && h == g.height) {
+    emoji_pixels(*this->emoji_, g, [&](int px, int py, int rgb565, int a, int max) {
+      const Color c = rgb565 < 0 ? color : from_565((uint16_t) rgb565);
+      display->draw_pixel_at(x + px, y + py, blend(background, c, a, max));
+    });
+    return;
+  }
+  emoji_pixels_shrunk(*this->emoji_, g, w, h, [&](int px, int py, int rgb, int a, int max) {
+    const Color c = rgb < 0 ? color : Color((uint8_t) (rgb >> 16), (uint8_t) (rgb >> 8), (uint8_t) rgb);
+    display->draw_pixel_at(x + px, y + py, blend(background, c, a, max));
   });
 }
 

@@ -35,7 +35,7 @@ static const uint32_t KEYS[] = {
 };
 static const uint32_t KEY_AT[] = {0, 2, 3, 5, 6, 7, 10, 11};
 static const EmojiGlyph GLYPHS[COUNT] = {};
-static const EmojiSet SET{KEYS, KEY_AT, GLYPHS, COUNT, nullptr, 2, 3};
+static const EmojiSet SET{KEYS, KEY_AT, GLYPHS, COUNT, nullptr, 2, 3, 18};
 
 // The text font: ASCII only.
 static bool ascii(uint32_t cp) { return cp >= 0x20 && cp < 0x7F; }
@@ -83,7 +83,7 @@ static void test_find_misses() {
 static void test_find_in_a_one_key_set() {
   static const uint32_t ONE_KEY[] = {0x1F345};  // 🍅 alone.
   static const uint32_t ONE_AT[] = {0, 1};
-  const EmojiSet one{ONE_KEY, ONE_AT, GLYPHS, 1, nullptr, 2, 1};
+  const EmojiSet one{ONE_KEY, ONE_AT, GLYPHS, 1, nullptr, 2, 1, 18};
   CHECK(show("\U0001F345", &one) == emoji(0, 4));
 }
 
@@ -163,7 +163,7 @@ static void test_parts_never_print() {
 
 static void test_without_a_set() {
   CHECK(show("\U0001F345 Focus", nullptr) == "' Focus'");
-  const EmojiSet empty{KEYS, KEY_AT, GLYPHS, 0, nullptr, 2, 3};
+  const EmojiSet empty{KEYS, KEY_AT, GLYPHS, 0, nullptr, 2, 3, 18};
   CHECK(show("\U0001F345a", &empty) == "'a'");
 }
 
@@ -188,7 +188,7 @@ static void test_pixels() {
   // red, and alpha 3, 0, 1, 3.
   static const uint8_t DATA[] = {0x55, 0xF8, 0x00, 0x00, 0x1F, 0x01, 0x10, 0xC7};
   static const EmojiGlyph G[] = {{1, 1, 0, 0}, {2, 2, 2, 1}};
-  const EmojiSet set{KEYS, KEY_AT, G, 2, DATA, 2, 1};
+  const EmojiSet set{KEYS, KEY_AT, G, 2, DATA, 2, 1, 2};
   const std::vector<Px> got = pixels_of(set, G[1]);
   CHECK(got.size() == 3);
   if (got.size() == 3) {
@@ -202,7 +202,7 @@ static void test_one_color() {
   // 1x2, one color, both solid: the index byte sits between palette and alpha.
   static const uint8_t DATA[] = {0x07, 0xE0, 0x00, 0xF0};
   static const EmojiGlyph G[] = {{1, 2, 1, 0}};
-  const EmojiSet set{KEYS, KEY_AT, G, 1, DATA, 2, 1};
+  const EmojiSet set{KEYS, KEY_AT, G, 1, DATA, 2, 1, 2};
   const std::vector<Px> got = pixels_of(set, G[0]);
   CHECK(got.size() == 2);
   if (got.size() == 2)
@@ -214,7 +214,7 @@ static void test_mask_pixels() {
   // second byte. Its pad bits are set; they are not pixels.
   static const uint8_t MASK[] = {0x5D, 0xFF};
   static const EmojiGlyph M[] = {{3, 3, 0, 0}};
-  const EmojiSet mono{KEYS, KEY_AT, M, 1, MASK, 1, 1};
+  const EmojiSet mono{KEYS, KEY_AT, M, 1, MASK, 1, 1, 3};
   const std::vector<Px> got = pixels_of(mono, M[0]);
   CHECK(got.size() == 6);
   if (got.size() == 6) {
@@ -224,6 +224,96 @@ static void test_mask_pixels() {
     CHECK(got[4].x == 1 && got[4].y == 2);
     CHECK(got[5].x == 2 && got[5].y == 2);
   }
+}
+
+static void test_scaled() {
+  CHECK(emoji_scaled(18, 14, 18) == 14);
+  CHECK(emoji_scaled(18, 18, 18) == 18);
+  CHECK(emoji_scaled(18, 20, 18) == 18);  // Never larger.
+  CHECK(emoji_scaled(20, 14, 18) == 16);  // 15.6 rounds up.
+  CHECK(emoji_scaled(22, 14, 18) == 17);  // 17.1 rounds down.
+  CHECK(emoji_scaled(1, 1, 18) == 1);     // At least one pixel.
+}
+
+static std::vector<Px> shrunk_of(const EmojiSet &set, const EmojiGlyph &g, int tw, int th) {
+  std::vector<Px> got;
+  emoji_pixels_shrunk(set, g, tw, th, [&](int x, int y, int c, int a, int m) { got.push_back({x, y, c, a, m}); });
+  return got;
+}
+
+static void test_shrink_averages_colors() {
+  // 2x2 red, blue / blue, red, all solid, to one pixel: half of each.
+  static const uint8_t DATA[] = {0xF8, 0x00, 0x00, 0x1F, 0x01, 0x10, 0xFF};
+  static const EmojiGlyph G[] = {{2, 2, 2, 0}};
+  const EmojiSet set{KEYS, KEY_AT, G, 1, DATA, 2, 1, 2};
+  const std::vector<Px> got = shrunk_of(set, G[0], 1, 1);
+  CHECK(got.size() == 1);
+  if (got.size() == 1)
+    CHECK(got[0].x == 0 && got[0].y == 0 && got[0].color == (127 << 16 | 127) && got[0].alpha == 255 &&
+          got[0].max == 255);
+}
+
+static void test_shrink_weighs_color_by_alpha() {
+  // Solid green beside a clear pixel: green, half covered. Green is the
+  // middle bits of RGB565.
+  static const uint8_t DATA[] = {0x07, 0xE0, 0x00, 0xC0};
+  static const EmojiGlyph G[] = {{2, 1, 1, 0}};
+  const EmojiSet set{KEYS, KEY_AT, G, 1, DATA, 2, 1, 2};
+  const std::vector<Px> got = shrunk_of(set, G[0], 1, 1);
+  CHECK(got.size() == 1);
+  if (got.size() == 1)
+    CHECK(got[0].color == 255 << 8 && got[0].alpha == 127);
+}
+
+static void test_shrink_covers_parts_of_pixels() {
+  // A 3x1 mask, solid, solid, clear, to 2x1. The first new pixel covers the
+  // first old one and half the second: all solid. The second covers half
+  // the second and the clear one: a third.
+  static const uint8_t MASK[] = {0xF0};
+  static const EmojiGlyph M[] = {{3, 1, 0, 0}};
+  const EmojiSet set{KEYS, KEY_AT, M, 1, MASK, 2, 1, 3};
+  const std::vector<Px> got = shrunk_of(set, M[0], 2, 1);
+  CHECK(got.size() == 2);
+  if (got.size() == 2) {
+    CHECK(got[0].x == 0 && got[0].color == -1 && got[0].alpha == 255);
+    CHECK(got[1].x == 1 && got[1].y == 0 && got[1].color == -1 && got[1].alpha == 85);
+  }
+}
+
+static void test_shrink_covers_parts_of_rows() {
+  // The same down a 1x3 mask, to 1x2.
+  static const uint8_t MASK[] = {0xF0};
+  static const EmojiGlyph M[] = {{1, 3, 0, 0}};
+  const EmojiSet set{KEYS, KEY_AT, M, 1, MASK, 2, 1, 3};
+  const std::vector<Px> got = shrunk_of(set, M[0], 1, 2);
+  CHECK(got.size() == 2);
+  if (got.size() == 2) {
+    CHECK(got[0].y == 0 && got[0].alpha == 255);
+    CHECK(got[1].x == 0 && got[1].y == 1 && got[1].alpha == 85);
+  }
+}
+
+static void test_shrink_a_faint_pixel_keeps_its_color() {
+  // Faint blue (alpha 1 of 3) beside a clear pixel, to one pixel: pure
+  // blue, so the sums start at nothing.
+  static const uint8_t DATA[] = {0x00, 0x1F, 0x00, 0x40};
+  static const EmojiGlyph G[] = {{2, 1, 1, 0}};
+  const EmojiSet set{KEYS, KEY_AT, G, 1, DATA, 2, 1, 2};
+  const std::vector<Px> got = shrunk_of(set, G[0], 1, 1);
+  CHECK(got.size() == 1);
+  if (got.size() == 1)
+    CHECK(got[0].color == 255 && got[0].alpha == 42);
+}
+
+static void test_shrink_leaves_clear_out() {
+  // A 2x4 mask, clear on top, solid below, to 1x2: only the bottom pixel.
+  static const uint8_t MASK[] = {0x00, 0xFF};
+  static const EmojiGlyph M[] = {{2, 4, 0, 0}};
+  const EmojiSet set{KEYS, KEY_AT, M, 1, MASK, 2, 1, 4};
+  const std::vector<Px> got = shrunk_of(set, M[0], 1, 2);
+  CHECK(got.size() == 1);
+  if (got.size() == 1)
+    CHECK(got[0].x == 0 && got[0].y == 1 && got[0].alpha == 255);
 }
 
 int main() {
@@ -242,6 +332,13 @@ int main() {
   test_pixels();
   test_one_color();
   test_mask_pixels();
+  test_scaled();
+  test_shrink_averages_colors();
+  test_shrink_weighs_color_by_alpha();
+  test_shrink_covers_parts_of_pixels();
+  test_shrink_covers_parts_of_rows();
+  test_shrink_a_faint_pixel_keeps_its_color();
+  test_shrink_leaves_clear_out();
   if (failures == 0)
     std::printf("ok\n");
   return failures == 0 ? 0 : 1;

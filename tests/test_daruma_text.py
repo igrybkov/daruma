@@ -194,15 +194,37 @@ def font(name, base, size=None):
 
 class ToCode(unittest.TestCase):
     def test_none_wraps_the_fonts_without_emoji(self):
-        fake, asked = run_to_code({"emoji": "none", "edges": "sharp", "fonts": [font("font_small", "glyphs")]})
-        self.assertEqual(fake.made, [("font_small", "var:glyphs", "nullptr")])
+        fonts = [font("font_small", "glyphs"), font("font_menu", "menu_glyphs")]
+        fake, asked = run_to_code({"emoji": "none", "edges": "sharp", "shrink": True, "fonts": fonts})
+        self.assertEqual(
+            fake.made, [("font_small", "var:glyphs", "nullptr"), ("font_menu", "var:menu_glyphs", "nullptr")]
+        )
         self.assertEqual(fake.globals, [])
         self.assertEqual(asked, [])
 
-    def test_fonts_of_one_size_share_a_set(self):
+    def test_smaller_fonts_shrink_the_largest_set(self):
         conf = {
             "emoji": "noto_color",
             "edges": "soft",
+            "shrink": True,
+            "fonts": [font("c", "gc"), font("a", "ga", 18), font("b", "gb", 18)],
+        }
+        fake, asked = run_to_code(conf, sizes={"gc": 13})
+        self.assertEqual(asked, [18])
+        self.assertEqual(
+            fake.made,
+            [
+                ("c", "var:gc", "&daruma_emoji_18", 14),
+                ("a", "var:ga", "&daruma_emoji_18", 18),
+                ("b", "var:gb", "&daruma_emoji_18", 18),
+            ],
+        )
+
+    def test_without_shrink_fonts_of_one_size_share_a_set(self):
+        conf = {
+            "emoji": "noto_color",
+            "edges": "soft",
+            "shrink": False,
             "fonts": [font("a", "ga", 18), font("b", "gb", 18), font("c", "gc")],
         }
         fake, asked = run_to_code(conf, sizes={"gc": 13})
@@ -210,14 +232,14 @@ class ToCode(unittest.TestCase):
         self.assertEqual(
             fake.made,
             [
-                ("a", "var:ga", "&daruma_emoji_18"),
-                ("b", "var:gb", "&daruma_emoji_18"),
-                ("c", "var:gc", "&daruma_emoji_14"),
+                ("a", "var:ga", "&daruma_emoji_18", 18),
+                ("b", "var:gb", "&daruma_emoji_18", 18),
+                ("c", "var:gc", "&daruma_emoji_14", 14),
             ],
         )
 
     def test_the_set_in_cpp(self):
-        fake, _ = run_to_code({"emoji": "twemoji", "edges": "soft", "fonts": [font("a", "ga", 18)]})
+        fake, _ = run_to_code({"emoji": "twemoji", "edges": "soft", "shrink": True, "fonts": [font("a", "ga", 18)]})
         self.assertEqual(
             fake.globals,
             [
@@ -226,17 +248,18 @@ class ToCode(unittest.TestCase):
                 "static const Daruma::EmojiGlyph daruma_emoji_18_glyphs[] = {{2,3,1,0},{4,3,0,7}};",
                 "static const uint8_t daruma_emoji_18_data[] = {1,2,3};",
                 "static const Daruma::EmojiSet daruma_emoji_18{daruma_emoji_18_keys, daruma_emoji_18_key_at, "
-                "daruma_emoji_18_glyphs, 2, daruma_emoji_18_data, 2, 3};",
+                "daruma_emoji_18_glyphs, 2, daruma_emoji_18_data, 2, 3, 18};",
             ],
         )
 
     def test_sharp_edges_are_one_bit(self):
-        fake, _ = run_to_code({"emoji": "noto_color", "edges": "sharp", "fonts": [font("a", "ga", 18)]})
-        self.assertTrue(fake.globals[-1].endswith("daruma_emoji_18_data, 1, 3};"))
+        fake, _ = run_to_code({"emoji": "noto_color", "edges": "sharp", "shrink": True, "fonts": [font("a", "ga", 18)]})
+        self.assertTrue(fake.globals[-1].endswith("daruma_emoji_18_data, 1, 3, 18};"))
 
     def test_an_empty_set_still_compiles(self):
         empty = eb.Packed([], [0], [], [], 0)
-        fake, _ = run_to_code({"emoji": "noto_color", "edges": "sharp", "fonts": [font("a", "ga", 9)]}, built=empty)
+        conf = {"emoji": "noto_color", "edges": "sharp", "shrink": True, "fonts": [font("a", "ga", 9)]}
+        fake, _ = run_to_code(conf, built=empty)
         self.assertIn("static const uint32_t daruma_emoji_9_keys[] = {0};", fake.globals)
         self.assertIn("static const Daruma::EmojiGlyph daruma_emoji_9_glyphs[] = {{0,0,0,0}};", fake.globals)
         self.assertIn("static const uint8_t daruma_emoji_9_data[] = {0};", fake.globals)

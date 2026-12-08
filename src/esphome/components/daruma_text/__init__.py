@@ -7,13 +7,17 @@
                             # medium_dark or dark
       version: 16.0.0       # optional: the pinned release of the pictures
       glyphs: ["🍅", "👨‍💻"]  # optional: only these emoji
+      shrink: true          # smaller fonts shrink the largest font's emoji
       fonts:
         - id: font_small            # the id apps print with
           font: font_small_glyphs   # the ESPHome font behind it
           emoji_size: 18            # optional; the font's size + 1
 
-Packages add to `fonts:`. Fonts of one emoji size share one set of
-emoji. With `emoji: none` the fonts only drop what they can't draw.
+Packages add to `fonts:`. With `shrink: true` (the default) the device
+stores one set of emoji, at the largest size a font wants. Smaller fonts
+shrink it as they draw. With `shrink: false` each emoji size gets its own
+set, built from the full-size pictures: sharper, and larger in flash.
+With `emoji: none` the fonts only drop what they can't draw.
 
 `version` pins where the pictures come from: for noto_color and twemoji
 the npm version of emoji-datasource-google or -twitter, for noto_mono a
@@ -50,6 +54,7 @@ CONF_FONTS = "fonts"
 CONF_EMOJI_SIZE = "emoji_size"
 CONF_VERSION = "version"
 CONF_GLYPHS = "glyphs"
+CONF_SHRINK = "shrink"
 
 daruma_ns = cg.esphome_ns.namespace("Daruma")
 TextFont = daruma_ns.class_("TextFont", cg.esphome_ns.namespace("display").class_("BaseFont"))
@@ -69,6 +74,7 @@ CONFIG_SCHEMA = cv.Schema(
         cv.Optional(CONF_SKIN_TONE, default="none"): cv.one_of(*emoji_build.TONES, lower=True),
         cv.Optional(CONF_VERSION): cv.string_strict,
         cv.Optional(CONF_GLYPHS): cv.ensure_list(cv.string_strict),
+        cv.Optional(CONF_SHRINK, default=True): cv.boolean,
         cv.Optional(CONF_FONTS, default=[]): cv.ensure_list(FONT_SCHEMA),
     }
 )
@@ -131,23 +137,27 @@ def _declare_set(packed: emoji_build.Packed, size: int, bits: int) -> cg.RawExpr
     cg.add_global(
         cg.RawStatement(
             f"static const Daruma::EmojiSet {n}{{{n}_keys, {n}_key_at, {n}_glyphs, {len(packed.glyphs)}, "
-            f"{n}_data, {bits}, {packed.max_len}}};"
+            f"{n}_data, {bits}, {packed.max_len}, {size}}};"
         )
     )
     return cg.RawExpression(f"&{n}")
 
 
+def _emoji_size(entry) -> int:
+    return entry.get(CONF_EMOJI_SIZE) or _font_size(entry[CONF_FONT]) + 1
+
+
 async def to_code(config):
-    style = config[CONF_EMOJI]
+    fonts = config[CONF_FONTS]
     bits = emoji_build.EDGES[config[CONF_EDGES]]
     sets: dict[int, cg.RawExpression] = {}
-    for entry in config[CONF_FONTS]:
+    for entry in fonts:
         base = await cg.get_variable(entry[CONF_FONT])
-        emoji = cg.RawExpression("nullptr")
-        if style != "none":
-            size = entry.get(CONF_EMOJI_SIZE) or _font_size(entry[CONF_FONT]) + 1
-            if size not in sets:
-                packed = _built(config, size)
-                sets[size] = _declare_set(packed, size, bits)
-            emoji = sets[size]
-        cg.new_Pvariable(entry[CONF_ID], base, emoji)
+        if config[CONF_EMOJI] == "none":
+            cg.new_Pvariable(entry[CONF_ID], base, cg.RawExpression("nullptr"))
+            continue
+        size = _emoji_size(entry)
+        built = max(map(_emoji_size, fonts)) if config[CONF_SHRINK] else size
+        if built not in sets:
+            sets[built] = _declare_set(_built(config, built), built, bits)
+        cg.new_Pvariable(entry[CONF_ID], base, sets[built], size)

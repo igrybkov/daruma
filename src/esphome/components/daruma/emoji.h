@@ -37,6 +37,7 @@ struct EmojiSet {
   const uint8_t *data;
   uint8_t alpha_bits;  // 1 (sharp edges) or 2 (soft).
   uint8_t max_len;     // The longest sequence.
+  uint8_t size;        // The emoji size the set was built for, in pixels.
 
   // The index of the emoji with exactly this sequence, or NO_EMOJI.
   int find(const uint32_t *seq, size_t len) const {
@@ -217,6 +218,67 @@ template<typename Pixel> void emoji_pixels(const EmojiSet &set, const EmojiGlyph
       color = palette[i * 2] << 8 | palette[i * 2 + 1];
     }
     pixel((int) (p % g.width), (int) (p / g.width), color, a, max);
+  }
+}
+
+// A glyph's width or height for a font that wants emoji of `size` from a set
+// built for `built`: smaller in proportion, never larger, at least 1.
+inline int emoji_scaled(int length, int size, int built) {
+  if (size >= built)  // pragma: no mutate (at equal sizes the sum below gives length too)
+    return length;
+  return std::max(1, (length * size + built / 2) / built);
+}
+
+// One source pixel for shrinking: 8-bit color and alpha from 0 to max.
+struct EmojiTexel {
+  int r, g, b, a;
+};
+
+// How much the spans [a0, a1) and [b0, b1) overlap. The callers pass
+// spans that do.
+inline int span_overlap(int a0, int a1, int b0, int b1) { return std::min(a1, b1) - std::max(a0, b0); }
+
+// One pixel of a w x h picture shrunk to tw x th: the source pixels under
+// it, each weighted by the area it covers, color weighted by alpha too.
+// Returns the sums; a is the coverage, out of max * w * h.
+inline EmojiTexel shrunk_texel(const std::vector<EmojiTexel> &src, int w, int h, int tw, int th, int ox, int oy) {
+  // In units where a source pixel is tw x th and a target pixel w x h.
+  EmojiTexel sum{};
+  for (int sy = oy * h / th; sy * th < (oy + 1) * h; sy++) {  // pragma: no mutate (<= adds a pixel of weight 0)
+    const int wy = span_overlap(oy * h, (oy + 1) * h, sy * th, (sy + 1) * th);
+    for (int sx = ox * w / tw; sx * tw < (ox + 1) * w; sx++) {  // pragma: no mutate (<= adds a pixel of weight 0)
+      const EmojiTexel &t = src[sy * w + sx];
+      const int weight = wy * span_overlap(ox * w, (ox + 1) * w, sx * tw, (sx + 1) * tw) * t.a;
+      sum.r += t.r * weight;
+      sum.g += t.g * weight;
+      sum.b += t.b * weight;
+      sum.a += weight;
+    }
+  }
+  return sum;
+}
+
+// Calls pixel(x, y, rgb888, alpha, 255) for each pixel of the glyph shrunk
+// to tw x th that is not clear. rgb888 is -1 for a mask.
+template<typename Pixel>
+void emoji_pixels_shrunk(const EmojiSet &set, const EmojiGlyph &g, int tw, int th, Pixel pixel) {
+  const int w = g.width, h = g.height;
+  std::vector<EmojiTexel> src((size_t) w * h);  // Clear.
+  // A mask's color is -1, and nothing reads it.
+  emoji_pixels(set, g, [&](int x, int y, int c, int a, int /*max*/) {
+    src[(size_t) y * w + x] =
+        EmojiTexel{((c >> 11) & 31) * 255 / 31, ((c >> 5) & 63) * 255 / 63, (c & 31) * 255 / 31, a};
+  });
+  const int full = ((1 << set.alpha_bits) - 1) * w * h;
+  for (int oy = 0; oy != th; oy++) {
+    for (int ox = 0; ox != tw; ox++) {
+      const EmojiTexel s = shrunk_texel(src, w, h, tw, th, ox, oy);
+      const int alpha = s.a * 255 / full;
+      if (alpha == 0)
+        continue;
+      const int color = g.colors == 0 ? -1 : (s.r / s.a) << 16 | (s.g / s.a) << 8 | s.b / s.a;
+      pixel(ox, oy, color, alpha, 255);
+    }
   }
 }
 

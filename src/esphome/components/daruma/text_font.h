@@ -16,7 +16,9 @@ namespace Daruma {
 
 class TextFont : public esphome::display::BaseFont {
  public:
-  TextFont(esphome::font::Font *base, const EmojiSet *emoji);
+  // emoji_size: how tall this font wants its emoji. A set built larger is
+  // shrunk to it as it draws; 0 draws the set as built.
+  TextFont(esphome::font::Font *base, const EmojiSet *emoji, int emoji_size = 0);
 
   // The TextFont behind a font pointer, or null for a plain ESPHome font.
   static TextFont *of(esphome::display::BaseFont *font);
@@ -36,6 +38,9 @@ class TextFont : public esphome::display::BaseFont {
  protected:
   // How far a run of plain text moves the pen, and its first pixel's offset.
   int run_advance_(const std::string &run, int *x_offset);
+  // The emoji's size on screen: the glyph's, shrunk to this font's size.
+  int emoji_width_(const EmojiGlyph &g) const;
+  int emoji_height_(const EmojiGlyph &g) const;
   // The emoji's top, for a line whose top is y.
   int emoji_top_(int y, const EmojiGlyph &g) const;
   void draw_emoji_(esphome::display::Display *display, int x, int y, const EmojiGlyph &g, esphome::Color color,
@@ -43,6 +48,7 @@ class TextFont : public esphome::display::BaseFont {
 
   esphome::font::Font *base_;
   const EmojiSet *emoji_;
+  int emoji_size_;
 };
 
 }  // namespace Daruma

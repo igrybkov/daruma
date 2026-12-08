@@ -32,8 +32,11 @@ def _open_habits(device):
 
 def test_the_list_and_the_stats_row(device):
     tile = _board(device)
-    # Today's net: water 3, stretch 1, doomscrolling -1.
-    expect(tile).to_have_value("+3 today")
+    # Today's net: water 3, stretch 1, doomscrolling -1. The desktop build
+    # puts an emoji in the small status line.
+    expect(tile).to_have_value("🔥 +3 today")
+    # The menu's small font shrinks the 18 px emoji to its 14.
+    expect(device).to_match_screenshot("board")
     tile.tap()
     expect(device.get_by_role("row", "Drink water")).to_have_value("+3 today")
     expect(device.get_by_role("row", "Late snack")).to_have_value("+1 -2 this week")

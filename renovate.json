@@ -140,7 +140,10 @@
         "pinDigest"
       ],
       "automerge": true,
-      "rebaseWhen": "behind-base-branch"
+      "rebaseWhen": "behind-base-branch",
+      "addLabels": [
+        "automerge"
+      ]
     },
     {
       "description": "Not merged without a person: they change what the device builds or how the tests run",
@@ -166,7 +169,10 @@
       "* 0-6 * * 1"
     ],
     "automerge": true,
-    "rebaseWhen": "behind-base-branch"
+    "rebaseWhen": "behind-base-branch",
+    "addLabels": [
+      "automerge"
+    ]
   },
   "automergeStrategy": "merge-commit"
 }

@@ -191,7 +191,7 @@ std::string drawable_text(esphome::display::BaseFont *font, const std::string &t
         c = ' ';
     }
     for (const TextPiece &p : text_font->split(plain)) {
-      if (p.emoji < 0) {
+      if (p.emoji == NO_EMOJI) {
         append_drawable(out, font, plain, p.begin, p.end, max_bytes);
       } else if (out.size() + (p.end - p.begin) <= max_bytes) {
         out.append(plain, p.begin, p.end - p.begin);
@@ -225,7 +225,7 @@ static std::vector<size_t> cut_points(esphome::display::BaseFont *font, const st
       continue;
     while (piece < pieces.size() && pieces[piece].end <= i)
       piece++;
-    const bool inside = piece < pieces.size() && pieces[piece].emoji >= 0 && pieces[piece].begin < i;
+    const bool inside = piece < pieces.size() && pieces[piece].emoji != NO_EMOJI && pieces[piece].begin < i;
     if (!inside)
       cuts.push_back(i);
   }

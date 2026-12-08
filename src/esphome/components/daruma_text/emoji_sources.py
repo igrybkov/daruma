@@ -61,7 +61,7 @@ def _unpack_pictures(url: str, member: re.Pattern, folder: Path) -> None:
     tmp.mkdir(parents=True)
     with requests.get(url, stream=True, timeout=TIMEOUT) as reply:
         reply.raise_for_status()
-        reply.raw.decode_content = True
+        reply.raw.decode_content = True  # pragma: no mutate (npm sends the tarball as is)
         with tarfile.open(fileobj=reply.raw, mode="r|gz") as tar:
             for info in tar:
                 if info.isfile() and member.fullmatch(info.name):
@@ -98,10 +98,11 @@ def _mono_glyph(face, cp: int) -> Image.Image:
     b = g.bitmap
     size = face.size.y_ppem
     img = Image.new("RGBA", (max(1, g.advance.x >> 6), size), (255, 255, 255, 0))
-    if b.width and b.rows:
+    if b.buffer:
         mask = Image.frombytes("L", (b.width, b.rows), bytes(b.buffer), "raw", "L", b.pitch)
         top = (face.size.ascender >> 6) - g.bitmap_top
-        img.paste(Image.new("RGBA", mask.size, (255, 255, 255, 255)), (g.bitmap_left, top), mask)
+        white = Image.new("RGBA", mask.size, "white")  # pragma: no mutate (color names ignore case)
+        img.paste(white, (g.bitmap_left, top), mask)
     return img
 
 

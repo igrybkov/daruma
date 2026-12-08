@@ -14,7 +14,6 @@ substitutions:
   font_size_icon: "34"
   font_size_timer: "25"
   font_size_title: "23"
-  font_size_emoji: "20"
 
 packages:
   device: !include box3.yaml

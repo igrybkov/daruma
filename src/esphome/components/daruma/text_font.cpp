@@ -46,7 +46,20 @@ int TextFont::emoji_top_(int y, const EmojiGlyph &g) const {
   return middle - g.height / 2;
 }
 
+// True when every byte is ASCII: no emoji, and the base font draws it alone.
+static bool plain_ascii(const char *text) {
+  for (const char *c = text; *c != 0; c++) {
+    if ((uint8_t) *c >= 0x80)
+      return false;
+  }
+  return true;
+}
+
 void TextFont::measure(const char *text, int *width, int *x_offset, int *baseline, int *height) {
+  if (plain_ascii(text)) {
+    this->base_->measure(text, width, x_offset, baseline, height);
+    return;
+  }
   const std::string s(text);
   int pen = 0;
   int first = 0;
@@ -54,7 +67,7 @@ void TextFont::measure(const char *text, int *width, int *x_offset, int *baselin
   for (const TextPiece &p : this->split(s)) {
     int offset = 0;
     int advance;
-    if (p.emoji < 0)
+    if (p.emoji == NO_EMOJI)
       advance = this->run_advance_(s.substr(p.begin, p.end - p.begin), &offset);
     else
       advance = this->emoji_->glyphs[p.emoji].width + 2 * EMOJI_GAP;
@@ -70,10 +83,14 @@ void TextFont::measure(const char *text, int *width, int *x_offset, int *baselin
 }
 
 void TextFont::print(int x, int y, Display *display, Color color, const char *text, Color background) {
+  if (plain_ascii(text)) {
+    this->base_->print(x, y, display, color, text, background);
+    return;
+  }
   const std::string s(text);
   int pen = x;
   for (const TextPiece &p : this->split(s)) {
-    if (p.emoji < 0) {
+    if (p.emoji == NO_EMOJI) {
       const std::string run = s.substr(p.begin, p.end - p.begin);
       this->base_->print(pen, y, display, color, run.c_str(), background);
       int offset;

@@ -4,12 +4,16 @@
 // plain runs and emoji. Plain C++, so host tests use it (tests/test_emoji.cpp).
 // TextFont (text_font.h) draws with it.
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <string>
 #include <vector>
 
 namespace Daruma {
+
+// "No emoji": a piece of plain text, or a lookup that found nothing.
+static constexpr int NO_EMOJI = -1;  // pragma: no mutate (any negative value means the same)
 
 // One emoji picture. Pixels go row by row. `colors` 0 means a mask, drawn
 // in the text's color. Otherwise the data starts with `colors` RGB565
@@ -24,7 +28,7 @@ struct EmojiGlyph {
 };
 
 // Every emoji of one size, sorted by sequence. A sequence is its code
-// points without variation selectors and skin tones (emoji_key).
+// points without variation selectors and skin tones (emoji_ignorable).
 struct EmojiSet {
   const uint32_t *keys;      // All sequences, back to back.
   const uint32_t *key_at;    // count + 1 offsets into keys.
@@ -34,32 +38,28 @@ struct EmojiSet {
   uint8_t alpha_bits;  // 1 (sharp edges) or 2 (soft).
   uint8_t max_len;     // The longest sequence.
 
-  // The index of the emoji with exactly this sequence, or -1.
+  // The index of the emoji with exactly this sequence, or NO_EMOJI.
   int find(const uint32_t *seq, size_t len) const {
+    // The first key that does not sort before seq.
     size_t lo = 0, hi = this->count;
-    while (lo < hi) {
-      const size_t mid = (lo + hi) / 2;
-      const int c = this->compare_(mid, seq, len);
-      if (c == 0)
-        return (int) mid;
-      if (c < 0)
+    while (lo != hi) {
+      const size_t mid = lo + (hi - lo) / 2;  // pragma: no mutate (any middle finds it)
+      if (this->key_before_(mid, seq, len))
         lo = mid + 1;
       else
         hi = mid;
     }
-    return -1;
+    return lo != this->count && this->key_is_(lo, seq, len) ? (int) lo : NO_EMOJI;
   }
 
  private:
-  // Key `i` against seq: below 0 when the key sorts first.
-  int compare_(size_t i, const uint32_t *seq, size_t len) const {
-    const uint32_t *k = this->keys + this->key_at[i];
-    const size_t klen = this->key_at[i + 1] - this->key_at[i];
-    for (size_t j = 0; j < klen && j < len; j++) {
-      if (k[j] != seq[j])
-        return k[j] < seq[j] ? -1 : 1;
-    }
-    return klen == len ? 0 : (klen < len ? -1 : 1);
+  const uint32_t *key_(size_t i) const { return this->keys + this->key_at[i]; }
+  const uint32_t *key_end_(size_t i) const { return this->keys + this->key_at[i + 1]; }
+  bool key_before_(size_t i, const uint32_t *seq, size_t len) const {
+    return std::lexicographical_compare(this->key_(i), this->key_end_(i), seq, seq + len);
+  }
+  bool key_is_(size_t i, const uint32_t *seq, size_t len) const {
+    return std::equal(this->key_(i), this->key_end_(i), seq, seq + len);
   }
 };
 
@@ -67,11 +67,28 @@ struct EmojiSet {
 // emoji: the variation selectors and the skin tones. Keys leave them out.
 inline bool emoji_ignorable(uint32_t cp) { return cp == 0xFE0E || cp == 0xFE0F || (cp >= 0x1F3FB && cp <= 0x1F3FF); }
 
+// Code points that never print on their own: joiner, keycap, selectors, tones.
+inline bool emoji_part(uint32_t cp) { return emoji_ignorable(cp) || cp == 0x200D || cp == 0x20E3; }
+
+// The length of a UTF-8 sequence from its first byte, or 0 for a byte
+// that can't start one.
+inline int utf8_length(uint8_t b) {
+  if (b < 0x80)
+    return 1;
+  if ((b & 0xE0) == 0xC0)
+    return 2;
+  if ((b & 0xF0) == 0xE0)
+    return 3;
+  if ((b & 0xF8) == 0xF0)
+    return 4;
+  return 0;
+}
+
 // Reads one UTF-8 code point at text[*i] and moves *i past it. Returns 0
 // for a broken sequence, and skips one byte.
 inline uint32_t utf8_next(const std::string &text, size_t *i) {
   const uint8_t b = (uint8_t) text[*i];
-  int len = b < 0x80 ? 1 : (b >> 5) == 0x6 ? 2 : (b >> 4) == 0xE ? 3 : (b >> 3) == 0x1E ? 4 : 0;
+  const int len = utf8_length(b);
   if (len == 0 || *i + len > text.size()) {
     *i += 1;
     return 0;
@@ -89,15 +106,16 @@ inline uint32_t utf8_next(const std::string &text, size_t *i) {
   return cp;
 }
 
-// A piece of a text: bytes [begin, end) of plain text when emoji is -1,
-// else the emoji with that index in the set.
+// A piece of a text: bytes [begin, end) of plain text when emoji is
+// NO_EMOJI, else the emoji with that index in the set.
 struct TextPiece {
   size_t begin;
   size_t end;
   int emoji;
 };
 
-// One code point of a text and its bytes [begin, end).
+// One code point of a text and its bytes [begin, end). A broken byte is
+// code point 0.
 struct TextPoint {
   uint32_t cp;
   size_t begin;
@@ -106,48 +124,44 @@ struct TextPoint {
 
 inline std::vector<TextPoint> text_points(const std::string &text) {
   std::vector<TextPoint> points;
-  for (size_t i = 0; i < text.size();) {
+  size_t i = 0;
+  while (i < text.size()) {  // pragma: no mutate (one byte more reads the terminator: code point 0, dropped)
     const size_t begin = i;
     const uint32_t cp = utf8_next(text, &i);
-    if (cp != 0)
-      points.push_back({cp, begin, i});
+    points.push_back({cp, begin, i});
   }
   return points;
 }
 
 // The longest emoji of the set that starts at points[i]: its index, and in
-// *after the point past it and the ignorables that follow. -1 for none.
+// *after the point past it and the ignorables that follow. NO_EMOJI for none.
 inline int match_emoji(const EmojiSet &set, const std::vector<TextPoint> &points, size_t i, size_t *after) {
-  uint32_t key[16];
-  size_t next[16];
-  size_t len = 0;
-  const size_t most = set.max_len < 16 ? set.max_len : 16;
-  for (size_t j = i; j < points.size() && len < most; len++) {
-    key[len] = points[j].cp;
+  std::vector<uint32_t> key;
+  std::vector<size_t> next;  // After key[k]: the point past it and its ignorables.
+  size_t j = i;
+  while (j != points.size() && key.size() < set.max_len) {  // pragma: no mutate (a longer key is never in the set)
+    key.push_back(points[j].cp);
     j++;
-    while (j < points.size() && emoji_ignorable(points[j].cp))
+    while (j != points.size() && emoji_ignorable(points[j].cp))
       j++;
-    next[len] = j;
+    next.push_back(j);
   }
-  for (; len > 0; len--) {
-    const int found = set.find(key, len);
-    if (found >= 0) {
+  for (size_t len = key.size(); len != 0; len--) {
+    const int found = set.find(key.data(), len);
+    if (found != NO_EMOJI) {
       *after = next[len - 1];
       return found;
     }
   }
-  return -1;
+  return NO_EMOJI;
 }
-
-// Code points that never print on their own: joiner, keycap, selectors, tones.
-inline bool emoji_part(uint32_t cp) { return emoji_ignorable(cp) || cp == 0x200D || cp == 0x20E3; }
 
 // Adds a point to the text, joined to the run before when they touch.
 inline void add_text(std::vector<TextPiece> &out, const TextPoint &p) {
-  if (!out.empty() && out.back().emoji < 0 && out.back().end == p.begin)
+  if (!out.empty() && out.back().emoji == NO_EMOJI && out.back().end == p.begin)
     out.back().end = p.end;
   else
-    out.push_back({p.begin, p.end, -1});
+    out.push_back({p.begin, p.end, NO_EMOJI});
 }
 
 // Splits text into plain runs the font draws and emoji the set draws.
@@ -158,18 +172,19 @@ inline void add_text(std::vector<TextPiece> &out, const TextPoint &p) {
 template<typename CanDraw>
 std::vector<TextPiece> split_text(const std::string &text, const EmojiSet *set, CanDraw can_draw) {
   const std::vector<TextPoint> points = text_points(text);
-  const bool any = set != nullptr && set->count > 0;
+  const bool any = set != nullptr && set->count != 0;
   std::vector<TextPiece> out;
   size_t i = 0;
-  while (i < points.size()) {
+  while (i != points.size()) {
     const uint32_t cp = points[i].cp;
-    const uint32_t after = i + 1 < points.size() ? points[i + 1].cp : 0;
+    const uint32_t after =
+        i + 1 != points.size() ? points[i + 1].cp : 0;  // pragma: no mutate (only FE0F and 20E3 count)
     const bool drawable = can_draw(cp) && !emoji_part(cp);
     // Plain text, the common case, needs no lookup.
     const bool plain = drawable && after != 0xFE0F && after != 0x20E3;
     size_t past = i;
-    const int found = plain || !any || emoji_ignorable(cp) ? -1 : match_emoji(*set, points, i, &past);
-    if (found >= 0) {
+    const int found = plain || !any || emoji_ignorable(cp) ? NO_EMOJI : match_emoji(*set, points, i, &past);
+    if (found != NO_EMOJI) {
       out.push_back({points[i].begin, points[past - 1].end, found});
       i = past;
       continue;
@@ -184,21 +199,21 @@ std::vector<TextPiece> split_text(const std::string &text, const EmojiSet *set, 
 // Calls pixel(x, y, rgb565, alpha, max) for each pixel of the glyph that is
 // not clear. alpha runs from 1 to max (solid). rgb565 is -1 for a mask.
 template<typename Pixel> void emoji_pixels(const EmojiSet &set, const EmojiGlyph &g, Pixel pixel) {
-  const uint8_t *at = set.data + g.data;
-  const uint8_t *palette = at;
+  const uint8_t *palette = set.data + g.data;
   const uint8_t *index = palette + g.colors * 2;
   const size_t count = (size_t) g.width * g.height;
-  const uint8_t *alpha = index + (g.colors > 0 ? (count + 1) / 2 : 0);
+  const bool masked = g.colors == 0;
+  const uint8_t *alpha = index + (masked ? 0 : (count + 1) / 2);
   const int bits = set.alpha_bits;
   const int max = (1 << bits) - 1;
-  for (size_t p = 0; p < count; p++) {
+  for (size_t p = 0; p != count; p++) {
     const size_t bit = p * bits;
-    const int a = (alpha[bit / 8] >> (8 - bits - bit % 8)) & max;
+    const int a = (alpha[bit >> 3] >> (8 - bits - (bit & 7))) & max;
     if (a == 0)
       continue;
     int color = -1;
-    if (g.colors > 0) {
-      const int i = (index[p / 2] >> (p % 2 == 0 ? 4 : 0)) & 0xF;
+    if (!masked) {
+      const int i = (index[p >> 1] >> ((p & 1) == 0 ? 4 : 0)) & 0xF;
       color = palette[i * 2] << 8 | palette[i * 2 + 1];
     }
     pixel((int) (p % g.width), (int) (p / g.width), color, a, max);

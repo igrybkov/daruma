@@ -179,4 +179,4 @@ daruma_text:
     - id: font_prompt_title
       font: font_prompt_title_glyphs
       # The emoji of the text font, so the two share one set.
-      emoji_size: ${font_size_emoji}
+      emoji_size: ${ font_size_text | int + 1 }

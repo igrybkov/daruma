@@ -10,8 +10,7 @@
 # (src/esphome/components/daruma/layout.h), so any screen size works.
 #
 # The board package sets the font sizes: font_size_text, font_size_small,
-# font_size_badge, font_size_icon, font_size_timer, font_size_title and
-# font_size_emoji.
+# font_size_badge, font_size_icon, font_size_timer and font_size_title.
 #
 # Plug-in points on the hub (see src/esphome/components/daruma/hub.h), for a
 # module's `setup:` lambda (`hub` is the hub):
@@ -186,7 +185,8 @@ daruma_text:
   fonts:
     - id: font_small
       font: font_small_glyphs
-      emoji_size: ${font_size_emoji}
+      # A little taller than the letters.
+      emoji_size: ${ font_size_text | int + 1 }
 
 color:
   - id: listening_color

@@ -13,6 +13,7 @@ from __future__ import annotations
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 
+from esphome.components.daruma.sprite_codec import gray_for
 from PIL import Image
 
 STYLES = ("none", "noto_mono", "noto_color", "twemoji")
@@ -53,7 +54,7 @@ def pick(sources: dict[tuple[int, ...], object], tone: int | None) -> dict[tuple
         if not tones:
             rank = 1
         elif tone is not None and tones == {tone}:
-            rank = 2
+            rank = 2  # pragma: no mutate (any rank above 1)
         else:
             continue
         if key not in best or rank > best[key][0]:
@@ -62,9 +63,8 @@ def pick(sources: dict[tuple[int, ...], object], tone: int | None) -> dict[tuple
 
 
 def fit(img: Image.Image, size: int) -> Image.Image:
-    """The picture in a box `size` high: scaled to fit, centered up and
+    """The RGBA picture in a box `size` high: scaled to fit, centered up and
     down, and with empty columns at the sides cut off."""
-    img = img.convert("RGBA")
     scale = size / max(img.size)
     w, h = max(1, round(img.width * scale)), max(1, round(img.height * scale))
     small = img.resize((w, h), Image.Resampling.LANCZOS)
@@ -74,6 +74,21 @@ def fit(img: Image.Image, size: int) -> Image.Image:
     if bbox is None:
         return box
     return box.crop((bbox[0], 0, bbox[2], size))
+
+
+def to_screen(img: Image.Image, mode: str) -> Image.Image:
+    """The picture in the screen's grays for a gray4 or mono display
+    profile, as sprites get them. Alpha stays as it is."""
+    if mode not in ("gray4", "mono"):
+        return img
+    out = img.copy()
+    px = out.load()
+    for y in range(out.height):
+        for x in range(out.width):
+            r, g, b, a = px[x, y]
+            v = gray_for(mode, r, g, b)
+            px[x, y] = (v, v, v, a)
+    return out
 
 
 def _alpha_levels(img: Image.Image, bits: int) -> list[int]:
@@ -103,27 +118,23 @@ def rgb565(r: int, g: int, b: int) -> int:
     return ((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3)
 
 
-def _pixels(img: Image.Image) -> list:
-    """The pixels in order; Pillow 12 renamed getdata()."""
-    flat = getattr(img, "get_flattened_data", None)
-    return list(flat() if flat else img.getdata())
-
-
 def _palette_of(img: Image.Image, levels: list[int]) -> tuple[list[int], list[int]]:
     """At most MAX_COLORS colors for the visible pixels: (palette, index per pixel)."""
     rgb = img.convert("RGB")
-    visible = [p for p, a in zip(_pixels(rgb), levels, strict=True) if a]
+    pixels = list(rgb.get_flattened_data())
+    visible = [pixels[i] for i, a in enumerate(levels) if a]
     if not visible:
         return [0], [0] * (img.width * img.height)
-    strip = Image.new("RGB", (len(visible), 1))
+    strip = Image.new("RGB", (len(visible), 1))  # pragma: no mutate (more rows are black, and no pixel maps to them)
     strip.putdata(visible)
-    pal_img = strip.quantize(MAX_COLORS, method=Image.Quantize.MEDIANCUT)
+    pal_img = strip.quantize(MAX_COLORS)  # Median cut, for RGB.
     mapped = rgb.quantize(palette=pal_img, dither=Image.Dither.NONE)
-    flat = pal_img.getpalette()[: MAX_COLORS * 3]
-    used = sorted(set(_pixels(mapped)))
+    flat = pal_img.getpalette()
+    indices = list(mapped.get_flattened_data())
+    used = sorted(set(indices))
     remap = {old: new for new, old in enumerate(used)}
     palette = [rgb565(*flat[i * 3 : i * 3 + 3]) for i in used]
-    return palette, [remap[i] for i in _pixels(mapped)]
+    return palette, [remap[i] for i in indices]
 
 
 @dataclass
@@ -178,6 +189,7 @@ def build(
     tone: str,
     mask: bool = False,
     only: set[tuple[int, ...]] | None = None,
+    mode: str = "full",  # pragma: no mutate (any mode but gray4 and mono)
 ) -> Packed:
     """Every emoji of a style at one size, or the keys in `only`. `sources`
     maps a sequence to a function that opens its picture."""
@@ -186,5 +198,5 @@ def build(
     for key, open_picture in pick(sources, TONES[tone]).items():
         if only is not None and key not in only:
             continue
-        glyphs[key] = encode(fit(open_picture(), size), bits, mask)
+        glyphs[key] = encode(to_screen(fit(open_picture(), size), mode), bits, mask)
     return pack(glyphs)

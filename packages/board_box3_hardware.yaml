@@ -30,7 +30,6 @@ substitutions:
   font_size_icon: "30"    # Material Design Icons in the menu
   font_size_timer: "22"   # the pomodoro countdown
   font_size_title: "20"   # prompt titles and questions
-  font_size_emoji: "18"   # emoji in names, bubbles and app text
 
 esp32:
   board: esp32s3box

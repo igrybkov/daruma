@@ -35,6 +35,7 @@ from pathlib import Path
 import esphome.codegen as cg
 import esphome.config_validation as cv
 from esphome.components import font
+from esphome.components.daruma import sprite
 from esphome.const import CONF_FONT, CONF_ID
 from esphome.core import CORE, EsphomeError
 
@@ -91,20 +92,25 @@ def _built(config, size: int) -> emoji_build.Packed:
     version = config.get(CONF_VERSION) or emoji_sources.VERSIONS[style]
     glyphs = config.get(CONF_GLYPHS)
     inputs = [Path(emoji_build.__file__).read_bytes(), Path(emoji_sources.__file__).read_bytes()]
-    inputs.append(json.dumps([version, glyphs]).encode())
+    mode = sprite.color_mode()
+    inputs.append(json.dumps([version, glyphs, mode]).encode())
     digest = hashlib.sha256(b"".join(inputs)).hexdigest()[:16]
     path = _cache() / "built" / f"{style}-{size}-{config[CONF_EDGES]}-{config[CONF_SKIN_TONE]}-{digest}.json"
     if path.exists():
-        return emoji_build.Packed(**json.loads(path.read_text()))
+        saved = json.loads(path.read_text())
+        saved["glyphs"] = [tuple(g) for g in saved["glyphs"]]
+        return emoji_build.Packed(**saved)
     found = emoji_sources.sources(style, _cache(), size, version)
     only = None
     if glyphs is not None:
-        only = {emoji_build.key_of(map(ord, g)) for g in glyphs}
-        missing = [g for g in glyphs if emoji_build.key_of(map(ord, g)) not in emoji_build.pick(found, None)]
+        wanted = {g: emoji_build.key_of(map(ord, g)) for g in glyphs}
+        have = emoji_build.pick(found, None)
+        only = set(wanted.values())
+        missing = [g for g, key in wanted.items() if key not in have]
         if missing:
             raise EsphomeError(f"daruma_text: {style} {version} has no {', '.join(missing)}")
     packed = emoji_build.build(
-        found, size, config[CONF_EDGES], config[CONF_SKIN_TONE], mask=style == "noto_mono", only=only
+        found, size, config[CONF_EDGES], config[CONF_SKIN_TONE], mask=style == "noto_mono", only=only, mode=mode
     )
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(packed.__dict__))

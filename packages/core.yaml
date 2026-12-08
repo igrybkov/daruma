@@ -360,7 +360,15 @@ daruma:
           const Color ink = theme.on(bg, Color::WHITE);
           it.filled_circle(cx, cy, r, ink);
           it.filled_circle(cx, cy, r - L.px(2), bg);
-          it.printf(cx + L.px(1), cy + L.px(1), id(font_badge), ink, bg, TextAlign::CENTER, "%d°", (int) roundf(t));
+          // The digits sit in the middle; the degree sign hangs to their right.
+          // Digits have no descender, so the line's middle is a pixel below theirs.
+          char digits[8];
+          snprintf(digits, sizeof(digits), "%d", (int) roundf(t));
+          int x1, y1, w, h;
+          it.get_text_bounds(0, 0, digits, id(font_badge), TextAlign::TOP_LEFT, &x1, &y1, &w, &h);
+          const int ty = cy - L.px(1);
+          it.print(cx, ty, id(font_badge), ink, TextAlign::CENTER, digits, bg);
+          it.print(cx - w / 2 + w, ty, id(font_badge), ink, TextAlign::CENTER_LEFT, "°", bg);
         });
 
         hub.add_layer(90, [](display::Display &it) {

@@ -66,10 +66,13 @@ substitutions:
   # Unit of the "Outside temperature" number that HA sets: °F or °C.
   temperature_unit: "°F"
 
-  # How fast a mood fades, in percent of happiness per 15-minute tick. A bad
-  # mood fades faster than a good one, so the device bounces back.
+  # How fast a mood fades, in percent of happiness per 15-minute tick. A
+  # bad mood eases off slowly, so a whole day of neglect can make the device
+  # sad; attention lifts it at once (happiness_bounce_back).
   happiness_fade_up: "5"
-  happiness_fade_down: "15"
+  happiness_fade_down: "3"
+  # Any good thing (a pet, a pomodoro) lifts a sad device to neutral first.
+  happiness_bounce_back: "true"
 
 esphome:
   name: ${name}
@@ -215,6 +218,7 @@ daruma:
       setup: |-
         hub.set_happiness_meter(id(happiness_meter));
         hub.set_happiness_fade(${happiness_fade_up}, ${happiness_fade_down});
+        hub.set_happiness_bounce(${happiness_bounce_back});
         hub.set_sound_player([](const std::string &sound) { id(play_sound).execute(sound); });
 
         // The whole screen: a still frame per voice phase, else the idle persona.

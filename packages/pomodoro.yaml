@@ -92,10 +92,11 @@ substitutions:
   quick_focus_c: "5"
 
   # Behind on the daily goal, the hourly check lowers happiness by
-  # pomo_behind_penalty, but not below pomo_behind_floor. At 0 the nudge
-  # can make the device neutral, never sad. -100 restores the old pull.
+  # pomo_behind_penalty, but not below pomo_behind_floor. A day with no
+  # pomodoros at all can end sad; the next one cheers the device up.
+  # At 0 being behind can make it neutral, never sad.
   pomo_behind_penalty: "10"
-  pomo_behind_floor: "0"
+  pomo_behind_floor: "-100"
 
   # Button labels, in menus and on the Pomodoro page. Short: five buttons
   # share the dock. They are the defaults of the module's theme words.
@@ -495,8 +496,8 @@ time:
           - script.execute: pomodoro_publish
           - script.execute: pomodoro_progress
       # Hourly pace check against the daily goal, during workday hours.
-      # Ahead of pace: a little happier. A full pomodoro behind: a little
-      # less happy, down to pomo_behind_floor.
+      # Ahead of pace: a little happier. A full pomodoro behind: less
+      # happy, down to pomo_behind_floor.
       - seconds: 0
         minutes: 0
         then:

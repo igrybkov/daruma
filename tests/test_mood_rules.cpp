@@ -20,6 +20,21 @@ static int failures = 0;
     } \
   } while (0)
 
+static void test_add() {
+  // A rise from a bad mood starts at 0.
+  CHECK(add(-100, 10, true) == 10);
+  CHECK(add(-40, 1, true) == 1);
+  // From a good mood or 0 it just adds.
+  CHECK(add(30, 10, true) == 40);
+  CHECK(add(0, 10, true) == 10);
+  // A drop, or no change, is plain.
+  CHECK(add(-40, -10, true) == -50);
+  CHECK(add(-40, 0, true) == -40);
+  CHECK(add(20, -10, true) == 10);
+  // Without bounce, a rise is plain too.
+  CHECK(add(-100, 10, false) == -90);
+}
+
 static void test_fade() {
   // Zero stays put.
   CHECK(fade(0, 5, 15) == 0);
@@ -86,6 +101,20 @@ static void test_lower() {
   CHECK(lower(-95, 10, -100) == -100);
 }
 
+static void test_neglect_then_one_pet() {
+  // A day behind with no attention: sad by the end of it.
+  int h = 0;
+  for (int hour = 0; hour < 9; hour++) {
+    h = lower(h, 10, -100);
+    for (int tick = 0; tick < 3; tick++)
+      h = fade(h, 5, 3);
+  }
+  CHECK(h < -50);
+  // One pet: neutral at once.
+  h = add(h, 10, true);
+  CHECK(h == 10);
+}
+
 static void test_nudges_never_reach_sad() {
   // A whole workday behind on the goal: a nudge every hour, the fade
   // three times an hour. With the floor at 0 the device ends neutral.
@@ -100,10 +129,12 @@ static void test_nudges_never_reach_sad() {
 }
 
 int main() {
+  test_add();
   test_fade();
   test_fade_settles_faster_when_sad();
   test_lower();
   test_nudges_never_reach_sad();
+  test_neglect_then_one_pet();
   if (failures != 0) {
     std::printf("%d failure(s)\n", failures);
     return 1;

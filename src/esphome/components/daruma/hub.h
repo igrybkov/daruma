@@ -246,6 +246,8 @@ class Hub : public esphome::Component {
   // mood, but never below that.
   void lower_happiness(int amount, int floor);
   // How fast a good and a bad mood fade, in percent per decay tick.
+  // A rise lifts a bad mood to 0 first (mood_rules.h).
+  void set_happiness_bounce(bool bounce) { this->bounce_ = bounce; }
   void set_happiness_fade(int up_percent, int down_percent) {
     this->fade_up_ = up_percent;
     this->fade_down_ = down_percent;
@@ -546,7 +548,8 @@ class Hub : public esphome::Component {
 
   int happiness_{0};
   int fade_up_{5};
-  int fade_down_{15};
+  int fade_down_{3};
+  bool bounce_{true};
   bool init_in_progress_{true};
   uint32_t last_happiness_change_{0};
   uint32_t last_mood_change_{0};

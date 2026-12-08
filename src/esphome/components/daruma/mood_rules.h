@@ -3,15 +3,17 @@
 // How happiness moves on its own. Happiness runs from -100 to 100; the
 // hub shows Sad below -50 and Happy above 50.
 //
-// A bad mood should pass quickly and a good one should linger, so the
-// device reads as a cheerful partner, not a pet that needs care. Two rules
-// do that:
+// Neglect may make the device sad, but any attention brings it straight
+// back. So it reads as a cheerful partner, not a
+// pet that needs care. Three rules do that:
 //
+//   add     a good thing (a pet, a pomodoro) first lifts a bad mood to 0,
+//           then adds its amount. One pet ends any sadness.
 //   fade    each decay tick moves happiness toward 0 by a percent of
 //           itself, at least 1 point. Good and bad moods fade at their
-//           own rates.
+//           own rates; a bad one slowly, so neglect can build up.
 //   lower   a nudge (behind on the daily goal) takes happiness down, but
-//           never below a floor. Nudges alone can't make the device sad.
+//           never below a floor.
 //
 // Plain C++ with no ESPHome includes, so a host test can check it
 // (tests/test_mood_rules.cpp).
@@ -20,6 +22,14 @@
 
 namespace Daruma {
 namespace Mood {
+
+// Happiness after a change by `delta`. With `bounce`, a rise starts from
+// 0 when happiness is below it.
+inline int add(int happiness, int delta, bool bounce) {
+  if (bounce && delta > 0)
+    return std::max(happiness, 0) + delta;
+  return happiness + delta;
+}
 
 // One fade step for a mood of `size` points: `percent` of it, at least 1.
 // A percent of 0 or less stops the fade.

@@ -100,13 +100,19 @@ the build fails.
 The mood comes from happiness, -100 to 100. Below -50 the device is sad.
 Above 50 it is happy. In between it is neutral.
 
-Events move it: a pet adds 10, a finished pomodoro adds
-10 or more. Every 15 minutes it fades toward 0, unless it changed in the
-last 15 minutes. The device should read as a cheerful partner, so a bad
-mood fades faster than a good one. `happiness_fade_up` and
-`happiness_fade_down` in `core.yaml` set the rates, in percent per tick.
+The device should read as a cheerful partner, not a pet that needs care.
+Neglect may make it sad. Any attention brings it straight back.
 
-A nudge, such as "behind on the daily goal", lowers happiness only down to a
-floor (`pomo_behind_floor`, 0 by default). Nudges alone can't make the
-device sad. The rules live in `mood_rules.h`, with a host test in
+- A good thing lifts a bad mood to 0 first, then adds its amount. A pet
+  adds 10; a finished pomodoro adds 10 or more. So one pet ends any
+  sadness. `happiness_bounce_back` in `core.yaml` turns this off.
+- Every 15 minutes happiness fades toward 0, unless it changed in the last
+  15 minutes. `happiness_fade_up` (5) and `happiness_fade_down` (3) set
+  the rates, in percent per tick. A bad mood eases off slowly, so a whole
+  workday behind on the goal, with no attention, ends sad.
+- Behind on the daily goal, the hourly check takes `pomo_behind_penalty`,
+  down to `pomo_behind_floor` (-100 by default). Set the floor to 0 and
+  being behind never makes the device sad.
+
+The rules live in `mood_rules.h`, with a host test in
 `tests/test_mood_rules.cpp`.

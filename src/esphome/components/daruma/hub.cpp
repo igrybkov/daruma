@@ -243,7 +243,7 @@ void Hub::set_happiness(int value, bool update_last_change, bool publish) {
 }
 
 void Hub::add_happiness(int delta, bool update_last_change) {
-  this->set_happiness(this->happiness_ + delta, update_last_change);
+  this->set_happiness(Mood::add(this->happiness_, delta, this->bounce_), update_last_change);
 }
 
 void Hub::decay_happiness() {

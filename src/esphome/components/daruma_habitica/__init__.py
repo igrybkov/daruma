@@ -23,6 +23,7 @@ CONF_BUTTONS = "buttons"
 CONF_HP_MAX = "hp_max"
 CONF_HURT_THRESHOLD = "hurt_threshold"
 CONF_MESSAGE_SECONDS = "message_seconds"
+CONF_YESTERDAY_APPS = "yesterday_apps"
 
 # The entities the sheet follows, by the field name habitica.h knows.
 STATS = ["health", "max_health", "experience", "next_level", "mana", "max_mana", "level", "class", "gold", "inn"]
@@ -44,6 +45,9 @@ CONFIG_SCHEMA = cv.Schema(
         cv.Required(CONF_HURT_THRESHOLD): cv.positive_float,
         # How long a drop's or a quest's words stay in the bubble.
         cv.Required(CONF_MESSAGE_SECONDS): cv.int_range(min=1, max=60),
+        # The apps that show yesterday's activity first while the day waits,
+        # comma-separated app ids. "" for none.
+        cv.Optional(CONF_YESTERDAY_APPS, default=""): cv.string,
     }
 ).extend(cv.COMPONENT_SCHEMA)
 
@@ -58,6 +62,8 @@ async def to_code(config):
     cg.add(var.set_hp_max(config[CONF_HP_MAX]))
     cg.add(var.set_hurt_threshold(config[CONF_HURT_THRESHOLD]))
     cg.add(var.set_message_seconds(config[CONF_MESSAGE_SECONDS]))
+    if config[CONF_YESTERDAY_APPS]:
+        cg.add(var.set_yesterday_apps(config[CONF_YESTERDAY_APPS]))
     for field in STATS:
         if field in config[CONF_STATS]:
             cg.add(var.follow(field, config[CONF_STATS][field]))

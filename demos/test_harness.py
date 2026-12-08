@@ -260,3 +260,22 @@ def test_a_failed_start_stops_the_program(device_build, tmp_path, monkeypatch):
         device.start()
     assert len(started) == 1
     assert started[0].poll() is not None  # The program has ended.
+
+
+def test_yesterdays_dailies_list_in_the_device_lines():
+    data = DemoData()
+    # Other to-do lists still get the Tasks shape.
+    assert data.answer("todo.get_items", {"entity_id": "todo.demo"})[1]["n"] == 5
+    ok, text = data.answer("todo.get_items", {"entity_id": "todo.demo_hero_dailies"})
+    assert ok and text == "Y\nD\td1\tStretch for five minutes\nD\td2\tRead ten pages\nD\td3\tPlan tomorrow"
+    # A check-off is recorded in order, and the daily leaves the list.
+    assert data.answer("todo.update_item", {"entity_id": "todo.demo_hero_dailies", "item": "d2"}) == (True, None)
+    assert data.controlled == [("todo.update_item", "d2")]
+    assert data.yesterday == [("d1", "Stretch for five minutes"), ("d3", "Plan tomorrow")]
+    # A check-off without an item records "".
+    data.answer("todo.update_item", {"entity_id": "todo.demo_hero_dailies"})
+    assert data.controlled[-1] == ("todo.update_item", "")
+    assert len(data.yesterday) == 2
+    # With none left, only the Y line.
+    data.yesterday = []
+    assert data.answer("todo.get_items", {"entity_id": "todo.demo_hero_dailies"}) == (True, "Y")

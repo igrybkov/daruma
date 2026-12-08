@@ -22,6 +22,7 @@
 #include "esphome/core/preferences.h"
 #include "habitica.h"
 #include "skills.h"
+#include "yesterday.h"
 
 #ifdef USE_DARUMA_HABITS
 #include "esphome/components/daruma_habits/habits_app.h"
@@ -51,6 +52,13 @@ class HabiticaApp : public esphome::Component {
   void follow(const std::string &field, const std::string &entity);
   // An HA button the sheet offers while it is available ("potion", ...).
   void add_button(const std::string &key, const std::string &entity);
+  // Yesterday's activity: the open dailies to check off before the day
+  // starts. The package wires its HA calls.
+  HabiticaYesterday &yesterday() { return this->yesterday_; }
+  // The apps that show yesterday's activity first while the day waits, as
+  // in Habitica: "character, habits, dailies". Ids not in the build are
+  // skipped with a warning.
+  void set_yesterday_apps(const std::string &ids);
 
   void setup() override;
   void loop() override;
@@ -117,6 +125,19 @@ class HabiticaApp : public esphome::Component {
   void draw_button_(AppView &v, const Rect &r, const std::string &label, bool focused, bool primary);
   Rect buttons_area_(const AppView &v) const;
 
+  // Yesterday's activity (yesterday_sheet.cpp).
+  bool day_waits_() const;
+  void day_started_();
+  void wrap_apps_();
+  void wrap_app_(App *app);
+  bool covers_(const std::string &app) const { return this->covering_ == app && this->yesterday_.active(); }
+  void draw_yesterday_(AppView &v);
+  void draw_yesterday_rows_(AppView &v, const Rect &area);
+  void draw_check_row_(AppView &v, const Rect &r, const YesterdayDaily &d, bool focused);
+  std::string yesterday_notice_() const;
+  bool yesterday_input_(Input input, int x, int y);
+  void yesterday_act_(int target);
+
   Hub *hub_{nullptr};
   Presser presser_;
   HabiticaModel model_;
@@ -124,6 +145,23 @@ class HabiticaApp : public esphome::Component {
   int message_seconds_{6};
   std::vector<std::pair<std::string, std::string>> follows_;  // (field, entity)
   std::vector<Button> buttons_;
+  int start_button_{-1};  // The start_day button's index in buttons_.
+
+  HabiticaYesterday yesterday_;
+  std::vector<std::string> yesterday_apps_;
+  bool wrapped_{false};
+  std::string covering_;              // The app the sheet covers; "" for none.
+  std::function<void()> cover_open_;  // That app's own on_open, for when the day starts.
+  struct SheetTarget {
+    Rect rect;  // App-area coordinates.
+    int index;  // A daily, or START.
+  };
+  static constexpr int START = -1;
+  std::vector<SheetTarget> sheet_targets_;
+  FocusRing sheet_focus_;
+  int sheet_first_{0};
+  int sheet_rows_{1};
+  HabiticaYesterday::State sheet_state_{HabiticaYesterday::State::IDLE};
   esphome::ESPPreferenceObject pref_;
 
   bool open_{false};

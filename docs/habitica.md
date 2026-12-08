@@ -122,6 +122,24 @@ default, as in Habitica.
   it spends 25 gold.
 - The tile on the app board reads "Lv 12 · HP 45".
 
+### Yesterday's activity
+
+As in Habitica, a new day asks about yesterday first. Until your day
+starts, opening Character, Habits, Dailies or To-dos shows yesterday's
+open dailies:
+
+<img src="../tests/golden/eyes/test_yesterday_comes_first_while_the_day_waits/yesterday.png" width="320" alt="Yesterday's open dailies with check circles and a Start my new day button">
+
+- Tap the dailies you did, then Start my new day.
+- The checks go to Habitica first, one at a time. Then the day starts,
+  and the app shows today.
+- With nothing open from yesterday, the day starts at once.
+- If Habitica refuses a check, the day waits and your checks stay. Tap
+  Start my new day to try again.
+- The var `yesterday_apps` lists the app ids, comma-separated. The
+  default is `character, habits, dailies, todos`. Use `""` for none.
+- The list comes from `todo.<user>_dailies`.
+
 ### Reactions
 
 | When | State | Kind | Without its own animation |

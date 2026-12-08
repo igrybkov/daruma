@@ -192,6 +192,31 @@ functions that were over the limit when the checks came in. When you
 bring one under the limit, drop its entry (for complexipy, run
 `uvx complexipy --snapshot-create`).
 
+## Pull requests
+
+Show a preview of the change in the pull request itself. A reviewer
+should see what changed without a checkout and without opening a CI run.
+The [template](.github/pull_request_template.md) has a place for the
+pictures.
+
+- Pick the pictures that tell the story: each new screen or look once,
+  and before and after for a picture whose change is the point.
+- Keep it short. About six pictures is right for most changes. A big
+  change can take a dozen, never every picture it touches.
+- Leave out pictures that moved only as a side effect, such as golden
+  pictures that shift with the random stream. Say in one line how many
+  moved and why.
+- Many pictures of one kind, such as every emotion of a new persona: one
+  contact sheet or the CI preview GIF.
+- Link pictures from the branch by commit, so the link outlives later
+  pushes:
+  `![Idle](https://github.com/<owner>/daruma/raw/<sha>/tests/golden/<persona>/tour/idle.png)`.
+  For the "before" picture, use the commit on main.
+- A picture that is not committed, such as a GIF from the CI previews,
+  goes in by drag and drop in the GitHub editor.
+- When nothing on screen changes, say so in one line.
+- After a push that changes a shown picture, update the description.
+
 ## CI
 
 GitHub Actions runs [ci.yml](.github/workflows/ci.yml) on every pull

@@ -66,6 +66,14 @@ substitutions:
   # Unit of the "Outside temperature" number that HA sets: °F or °C.
   temperature_unit: "°F"
 
+  # How fast a mood fades, in percent of happiness per 15-minute tick. A
+  # bad mood eases off slowly, so a whole day of neglect can make the device
+  # sad; attention lifts it at once (happiness_bounce_back).
+  happiness_fade_up: "5"
+  happiness_fade_down: "3"
+  # Any good thing (a pet, a pomodoro) lifts a sad device to neutral first.
+  happiness_bounce_back: "true"
+
 esphome:
   name: ${name}
   friendly_name: ${friendly_name}
@@ -117,6 +125,14 @@ api:
         change_by: int
       then:
         - lambda: id(daruma_hub).add_happiness(change_by);
+    # A nudge down that stops at a floor: lower_happiness(10, 0) can make
+    # the device neutral, never sad. Use it for gentle reminders.
+    - action: lower_happiness
+      variables:
+        amount: int
+        floor: int
+      then:
+        - lambda: id(daruma_hub).lower_happiness(amount, floor);
     # The wellbeing signal, 0..10 (a plant sensor, a sleep score); -1 = unset.
     - action: set_wellbeing
       variables:
@@ -201,6 +217,8 @@ daruma:
         - { id: temperature_badge, label: Temperature, icon: "\U000F050F", switch: temp_badge }  # thermometer
       setup: |-
         hub.set_happiness_meter(id(happiness_meter));
+        hub.set_happiness_fade(${happiness_fade_up}, ${happiness_fade_down});
+        hub.set_happiness_bounce(${happiness_bounce_back});
         hub.set_sound_player([](const std::string &sound) { id(play_sound).execute(sound); });
 
         // The whole screen: a still frame per voice phase, else the idle persona.
@@ -342,7 +360,15 @@ daruma:
           const Color ink = theme.on(bg, Color::WHITE);
           it.filled_circle(cx, cy, r, ink);
           it.filled_circle(cx, cy, r - L.px(2), bg);
-          it.printf(cx + L.px(1), cy + L.px(1), id(font_badge), ink, bg, TextAlign::CENTER, "%d°", (int) roundf(t));
+          // The digits sit in the middle; the degree sign hangs to their right.
+          // Digits have no descender, so the line's middle is a pixel below theirs.
+          char digits[8];
+          snprintf(digits, sizeof(digits), "%d", (int) roundf(t));
+          int x1, y1, w, h;
+          it.get_text_bounds(0, 0, digits, id(font_badge), TextAlign::TOP_LEFT, &x1, &y1, &w, &h);
+          const int ty = cy - L.px(1);
+          it.print(cx, ty, id(font_badge), ink, TextAlign::CENTER, digits, bg);
+          it.print(cx - w / 2 + w, ty, id(font_badge), ink, TextAlign::CENTER_LEFT, "°", bg);
         });
 
         hub.add_layer(90, [](display::Display &it) {
@@ -493,7 +519,7 @@ event:
     name: Event
     icon: mdi:paw
     # random_event fires only in a build with random events.
-    event_types: [petted, scared, timer_finished, random_event]
+    event_types: [petted, timer_finished, random_event]
 
 button:
   - platform: restart
@@ -678,17 +704,6 @@ script:
                 }
 
   # --- Reactions --------------------------------------------------------------
-
-  - id: scared_reaction
-    mode: restart
-    then:
-      - lambda: |-
-          id(daruma_hub).reset_reactions();
-          id(daruma_hub).react(Daruma::StateId::STARTLED);
-          id(daruma_hub).add_happiness(-10);
-      - event.trigger:
-          id: daruma_event
-          event_type: scared
 
   - id: loved_reaction
     mode: restart

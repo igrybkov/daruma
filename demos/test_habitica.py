@@ -122,3 +122,69 @@ def test_events_from_ha(device):
     device.advance(8)
     device.action("habitica_event", kind="quest", message="Quest: 3 damage to the boss")
     expect(device.get_by_role("text", "Quest: 3 damage to the boss")).to_be_visible()
+
+
+START_DAY = "button.demo_hero_start_my_day"
+
+
+def _open_habits(device):
+    _board(device)
+    tile = device.get_by_role("tile", name="Habits")
+    while not tile.is_visible():
+        w, h = device.screen_size()
+        device.swipe(w * 3 // 4, h // 2, w // 4, h // 2)
+    tile.tap()
+
+
+def test_yesterday_comes_first_while_the_day_waits(device):
+    device.ha_state(START_DAY, "unknown")
+    _open_habits(device)
+    expect(device.get_by_role("text", "Check off any Dailies you did yesterday")).to_be_visible()
+    expect(device.get_by_role("row", "Read ten pages")).to_have_value("")
+    # Yesterday's list, not the habits under it.
+    expect(device.get_by_role("row", "Drink water")).to_be_hidden()
+    device.get_by_role("row", "Stretch for five minutes").tap()
+    device.get_by_role("row", "Plan tomorrow").tap()
+    expect(device.get_by_role("row", "Plan tomorrow")).to_have_value("done")
+    expect(device).to_match_screenshot("yesterday")
+    # Checks stay on the device until Start.
+    assert device.data.controlled == []
+    device.get_by_role("button", "Start my new day").tap()
+    # The checks go first, one at a time, then the day starts.
+    expect(device.get_by_role("button", "Starting your day…")).to_be_visible()
+    assert device.data.controlled == [
+        ("todo.update_item", "d1"),
+        ("todo.update_item", "d3"),
+        ("button.press", START_DAY),
+    ]
+    # HA takes the button away: the day started, and the habits show.
+    device.ha_state(START_DAY, "unavailable")
+    expect(device.get_by_role("row", "Drink water")).to_be_visible()
+
+
+def test_nothing_left_from_yesterday_starts_the_day(device):
+    device.data.yesterday = []
+    device.ha_state(START_DAY, "unknown")
+    _open_habits(device)
+    expect(device.get_by_role("button", "Starting your day…")).to_be_visible()
+    assert device.data.controlled == [("button.press", START_DAY)]
+    device.ha_state(START_DAY, "unavailable")
+    expect(device.get_by_role("row", "Drink water")).to_be_visible()
+
+
+def test_a_check_ha_refuses_keeps_the_day_waiting(device):
+    device.data.failing.add("todo.update_item")
+    device.ha_state(START_DAY, "unknown")
+    _open_habits(device)
+    device.get_by_role("row", "Read ten pages").tap()
+    device.get_by_role("button", "Start my new day").tap()
+    expect(device.get_by_role("notice", "Couldn't check one off. Try again.")).to_be_visible()
+    assert ("button.press", START_DAY) not in device.data.controlled
+    # The check is kept for the next try.
+    expect(device.get_by_role("row", "Read ten pages")).to_have_value("done")
+
+
+def test_the_day_already_started_opens_the_app(device):
+    _open_habits(device)
+    expect(device.get_by_role("row", "Drink water")).to_be_visible()
+    expect(device.get_by_role("button", "Start my new day")).to_be_hidden()

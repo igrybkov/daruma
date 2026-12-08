@@ -24,6 +24,12 @@
 # available. A tap presses the HA button. The potion asks first: it spends
 # 25 gold. The board tile reads "Lv 12 · HP 45".
 #
+# Yesterday's activity, as in Habitica: while the day waits (HA offers
+# Start my day), opening one of `yesterday_apps` shows yesterday's open
+# dailies first (todo.<user>_dailies). Check off the ones you did, then
+# Start my new day: the checks go to Habitica, then the day starts, and
+# the app shows today. With none open, the day starts at once.
+#
 # Skills: with `skills` set to a script made from "Daruma: Habitica
 # skills", the sheet gets a Skills button: the class's skills, grey with
 # the reason when not ready. A self or party skill asks first ("Ask before
@@ -80,6 +86,15 @@ defaults:
   text_potion_confirm: "Buy a health potion for 25 gold?"
   text_buy: "Buy"
   text_cancel: "Cancel"
+  # Yesterday's activity: these apps show it first while the day waits.
+  # Their app ids, comma-separated; "" for none.
+  yesterday_apps: "character, habits, dailies, todos"
+  text_yesterday: "Check off any Dailies you did yesterday"
+  text_new_day: "Start my new day"
+  text_starting: "Starting your day…"
+  text_yesterday_error: "Can't load yesterday's Dailies"
+  text_tick_failed: "Couldn't check one off. Try again."
+  text_start_failed: "The day didn't start. Try again."
   # The skills script ("Daruma: Habitica skills"); "" for no Skills.
   skills: ""
   text_skills: "Skills"
@@ -119,6 +134,7 @@ daruma_habitica:
   hp_max: ${hp_max}
   hurt_threshold: ${hurt_threshold}
   message_seconds: ${event_seconds}
+  yesterday_apps: "${yesterday_apps}"
   stats:
     health: sensor.${user}_health
     experience: sensor.${user}_experience
@@ -198,6 +214,12 @@ daruma:
           potion_confirm: "${text_potion_confirm}"
           buy: "${text_buy}"
           cancel: "${text_cancel}"
+          yesterday: "${text_yesterday}"
+          new_day: "${text_new_day}"
+          starting: "${text_starting}"
+          yesterday_error: "${text_yesterday_error}"
+          tick_failed: "${text_tick_failed}"
+          start_failed: "${text_start_failed}"
           skills: "${text_skills}"
           mp_cost: "${text_mp_cost}"
           cast: "${text_cast}"
@@ -226,6 +248,17 @@ daruma:
       setup: |-
         auto *h = id(habitica_app);
         h->set_presser([](const std::string &entity) { id(habitica_press).execute(entity); });
+        // Yesterday's activity, through the hub's gate for HA calls (ha_calls.h).
+        h->yesterday().set_fetcher([](int generation) {
+          id(daruma_hub).ha_calls().call("habitica yesterday", [generation](uint32_t call) {
+            id(habitica_yesterday_fetch).execute(call, generation);
+          });
+        });
+        h->yesterday().set_ticker([](const std::string &uid) {
+          id(daruma_hub).ha_calls().call("habitica tick", [uid](uint32_t call) {
+            id(habitica_yesterday_tick).execute(call, uid);
+          });
+        });
         // Skills, through the hub's gate for HA calls with replies (ha_calls.h).
         if (std::string("${skills}").rfind("script.", 0) == 0) {
           h->skills().set_fetcher([](int generation) {
@@ -334,6 +367,64 @@ script:
             - lambda: |-
                 id(daruma_hub).ha_calls().done(call);
                 id(habitica_app).skills().on_cast_error(seq, error);
+
+  # Yesterday's open dailies, as lines (yesterday.h): Y, then a D line per
+  # daily. Before the day starts, HA dates each daily left open yesterday
+  # with the day it was due, so those are the open ones due before today.
+  - id: habitica_yesterday_fetch
+    mode: queued
+    max_runs: 2
+    parameters:
+      call: int
+      generation: int
+    then:
+      - homeassistant.action:
+          action: todo.get_items
+          data:
+            entity_id: todo.${user}_dailies
+            status: needs_action
+          capture_response: true
+          response_template: |-
+            {%- set items = (response.values() | list | first)['items'] -%}
+            {%- set today = now().date() | string -%}
+            {%- set ns = namespace(out=['Y']) -%}
+            {%- for i in items -%}
+            {%- set due = (i.get('due') or '') | string -%}
+            {%- if due and due[:10] < today -%}
+            {%- set ns.out = ns.out + ['D\t' ~ i.get('uid') ~ '\t' ~ ((i.get('summary') or '') | replace('\n', ' '))[:60]] -%}
+            {%- endif -%}
+            {%- endfor -%}
+            {{ ns.out | join('\n') }}
+          on_success:
+            - lambda: |-
+                id(daruma_hub).ha_calls().done(call);
+                id(habitica_app).yesterday().on_list(generation, Daruma::HabiticaApp::reply_text(response), millis());
+          on_error:
+            - lambda: |-
+                id(daruma_hub).ha_calls().done(call);
+                id(habitica_app).yesterday().on_list_error(generation);
+
+  # One daily checked off for yesterday. The next goes once HA has done it.
+  - id: habitica_yesterday_tick
+    mode: queued
+    parameters:
+      call: int
+      uid: string
+    then:
+      - homeassistant.action:
+          action: todo.update_item
+          data:
+            entity_id: todo.${user}_dailies
+            item: !lambda return uid;
+            status: completed
+          on_success:
+            - lambda: |-
+                id(daruma_hub).ha_calls().done(call);
+                id(habitica_app).yesterday().on_tick(true, millis());
+          on_error:
+            - lambda: |-
+                id(daruma_hub).ha_calls().done(call);
+                id(habitica_app).yesterday().on_tick(false, millis());
 
   # A tap on a sheet button: HA's button.press. No reply is wanted, so it
   # skips the hub's gate for HA calls (ha_calls.h).

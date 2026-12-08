@@ -87,6 +87,11 @@ HABITICA = {
     "button.demo_hero_allocate_all_stat_points": {"state": "2026-01-05T08:12:00+00:00"},
 }
 
+# The hero's dailies left open yesterday (todo.demo_hero_dailies before the
+# day starts): uid, title. The sheet that opens before the day lists them.
+YESTERDAY = [("d1", "Stretch for five minutes"), ("d2", "Read ten pages"), ("d3", "Plan tomorrow")]
+DAILIES = "todo.demo_hero_dailies"
+
 # The tracks the demo player skips through.
 TRACKS = ["Rain on a Tin Roof", "Lanterns at Dusk", "Paper Boats"]
 
@@ -204,7 +209,9 @@ class DemoData:
         default_factory=lambda: {k: dict(v) for k, v in (CONTROLS | HABITICA).items()}
     )
     # Controls actions and Habitica button presses performed: (action, entity).
+    # Yesterday's dailies checked off go here too, in order: (todo.update_item, uid).
     controlled: list[tuple[str, str]] = field(default_factory=list)
+    yesterday: list[tuple[str, str]] = field(default_factory=lambda: list(YESTERDAY))
 
     habits: list[DemoHabit] = field(default_factory=lambda: [DemoHabit(*h) for h in HABITS])
     # Scores the Habits app asked for: (habit id, direction).
@@ -297,6 +304,15 @@ class DemoData:
         rows = [[t.uid, t.title, "x" if t.done else t.flag] for t in open_ + done]
         return {"n": len(open_), "t": rows}
 
+    def _dailies(self, action: str, data: dict[str, str]) -> tuple[bool, str | None]:
+        """Yesterday's open dailies, as the habitica package's template renders
+        them, and a check-off of one."""
+        if action == "todo.update_item":
+            self.controlled.append((action, data.get("item", "")))
+            self.yesterday = [d for d in self.yesterday if d[0] != data.get("item")]
+            return True, None
+        return True, "\n".join(["Y"] + [f"D\t{uid}\t{title}" for uid, title in self.yesterday])
+
     def check(self, uid: str, done: bool) -> bool:
         for t in self.tasks:
             if t.uid == uid:
@@ -360,6 +376,8 @@ class DemoData:
                 return int(datetime.fromisoformat(text.replace("Z", "+00:00")).timestamp())
 
             return True, self.calendar(epoch(data["start_date_time"]), epoch(data["end_date_time"]))
+        if data.get("entity_id") == DAILIES:
+            return self._dailies(action, data)
         if action in ("todo.get_items", "recorder.get_statistics"):
             return True, self.todo()
         if action == "script.demo_skills":

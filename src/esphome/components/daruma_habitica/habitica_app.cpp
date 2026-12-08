@@ -28,6 +28,8 @@ void HabiticaApp::follow(const std::string &field, const std::string &entity) {
 }
 
 void HabiticaApp::add_button(const std::string &key, const std::string &entity) {
+  if (key == "start_day")
+    this->start_button_ = (int) this->buttons_.size();
   this->buttons_.push_back(Button{key, entity, false});
 }
 
@@ -49,7 +51,11 @@ void HabiticaApp::setup() {
   for (size_t i = 0; i < this->buttons_.size(); i++) {
     api->subscribe_home_assistant_state(this->buttons_[i].entity, {}, [this, i](esphome::StringRef s) {
       // A button never pressed is "unknown", and still available.
+      const bool was = this->buttons_[i].available;
       this->buttons_[i].available = std::string(s.c_str(), s.size()) != "unavailable";
+      // HA takes Start my day away once the day has started.
+      if ((int) i == this->start_button_ && was && !this->buttons_[i].available)
+        this->day_started_();
       this->changed_();
     });
   }
@@ -76,6 +82,13 @@ void HabiticaApp::loop() {
     this->changed_();
   }
   this->skills_.loop(esphome::millis());
+  if (!this->wrapped_)
+    this->wrap_apps_();
+  this->yesterday_.loop(esphome::millis());
+  if (this->yesterday_.state() != this->sheet_state_) {
+    this->sheet_state_ = this->yesterday_.state();
+    this->changed_();
+  }
 }
 
 uint32_t HabiticaApp::apply_stats(const HabiticaStats &news) {

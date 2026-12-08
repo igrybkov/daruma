@@ -63,6 +63,7 @@ class ToCode(unittest.TestCase):
             "hp_max": 50.0,
             "hurt_threshold": 1.5,
             "message_seconds": 6,
+            "yesterday_apps": "",
             # Out of order, and a stat and a button left out.
             "stats": {"level": "sensor.hero_level", "health": "sensor.hero_health", "inn": "switch.hero_inn"},
             "buttons": {"revive": "button.hero_revive", "potion": "button.hero_potion"},
@@ -86,6 +87,25 @@ class ToCode(unittest.TestCase):
         )
 
 
+class YesterdayApps(unittest.TestCase):
+    """The apps that show yesterday's activity first go to the app as they are."""
+
+    def test_passes_the_ids(self):
+        conf = HabitsLink.CONF | {"yesterday_apps": "character, habits"}
+        fake = run_to_code(conf)
+        self.assertIn(("set_yesterday_apps", ("character, habits",)), fake.added)
+
+    def test_nothing_for_none(self):
+        fake = run_to_code(HabitsLink.CONF)
+        self.assertNotIn("set_yesterday_apps", [name for name, _ in fake.added])
+
+    def test_the_default_is_none(self):
+        conf = habitica.CONFIG_SCHEMA(
+            {"stats": {}, "buttons": {}, "hp_max": 50, "hurt_threshold": 1, "message_seconds": 6}
+        )
+        self.assertEqual(conf["yesterday_apps"], "")
+
+
 class HabitsLink(unittest.TestCase):
     """With the Habits app in the build, the app gets the stats row and its replies."""
 
@@ -95,6 +115,7 @@ class HabitsLink(unittest.TestCase):
         "hp_max": 50.0,
         "hurt_threshold": 1.0,
         "message_seconds": 6,
+        "yesterday_apps": "",
         "stats": {},
         "buttons": {},
     }

@@ -55,17 +55,17 @@ def room(background: Image.Image | None) -> Image.Image:
     if background is None or background.getbbox() is None:
         plain = [SKY] * (H * 2 // 3) + [GROUND] * (H - H * 2 // 3)
         return _sides([(color, color) for color in plain])
-    bg = _raised(background.convert("RGBA"))
+    bg = _raised(background)
     out = _sides(side_colors(bg))
     out.alpha_composite(bg, (ART_X, 0))
     return out
 
 
 def _raised(bg: Image.Image) -> Image.Image:
-    """The background as the room's rows: the top cut, the bottom row repeated below."""
+    """The background as the room's rows, in RGBA: the top cut, the bottom row repeated below."""
     kept = bg.crop((0, -ART_Y, bg.width, bg.height))
     out = Image.new("RGBA", (bg.width, H))
-    out.paste(kept, (0, 0))
+    out.paste(kept)  # Paste converts any mode to RGBA.
     bottom = kept.crop((0, kept.height - 1, bg.width, kept.height))
     for y in range(kept.height, H):
         out.paste(bottom, (0, y))
@@ -75,6 +75,6 @@ def _raised(bg: Image.Image) -> Image.Image:
 def _sides(colors: list[tuple[Color, Color]]) -> Image.Image:
     """The room filled row by row: the left color on the left half, the right on the right."""
     half = W // 2
-    out = Image.new("RGBA", (W, len(colors)))
-    out.putdata([(*c, 255) for left, right in colors for c in [left] * half + [right] * (W - half)])
-    return out
+    out = Image.new("RGB", (W, len(colors)))
+    out.putdata([c for left, right in colors for c in [left] * half + [right] * (W - half)])
+    return out.convert("RGBA")

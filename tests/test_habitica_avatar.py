@@ -580,7 +580,7 @@ FIXTURE_HASHES = {
     "head_fixture_1": "30b8421f6e46e6f1",
     "weapon_fixture_1": "413c0dbf0703792f",
     "zzz": "6f0ed06fc46a360c",
-    "Pet-Fixture-Blob": "b7ba2dcc8786e763",
+    "Pet-Fixture-Blob": "4a3bdc31fe01b56c",
     "Mount_Body_Fixture-Pony": "cccd8392108d067f",
     "Mount_Head_Fixture-Pony": "a35c3bf1e4eb67b4",
 }

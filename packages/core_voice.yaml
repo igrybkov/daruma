@@ -9,6 +9,13 @@
 # It expects from the board: the mic `box_mic` and the speaker
 # `box_speaker`.
 
+substitutions:
+  # A sound peak above this level (dBFS) startles the device. Closer to 0
+  # means only louder sounds count.
+  loud_noise_threshold: "-16.0"
+  # After a startle, more noise is ignored for this many seconds.
+  loud_noise_cooldown: "300"
+
 ota:
   - platform: esphome
     id: ota_esphome
@@ -265,18 +272,21 @@ binary_sensor:
   - platform: template
     id: is_loud_noise
     internal: true
-    lambda: return id(sound_peak).state > -16.0;
+    lambda: return id(sound_peak).state > ${loud_noise_threshold};
     on_press:
-      # Only react to the room, never to our own voice or chimes.
+      # Only react to the room, never to our own voice or chimes. Once per
+      # loud_noise_cooldown: a busy room is one surprise, not hundreds.
       - if:
           condition:
             and:
               - lambda: return id(voice_assistant_phase) == ${voice_assist_idle_phase_id};
+              - lambda: return Daruma::Mood::cooled_down(id(last_startle_ms), millis(), ${loud_noise_cooldown} * 1000u);
               - not:
                   media_player.is_announcing:
               - not:
                   speaker.is_playing:
           then:
+            - lambda: id(last_startle_ms) = millis();
             - script.execute: scared_reaction
 
 switch:
@@ -334,6 +344,11 @@ switch:
       - switch.turn_off: timer_ringing
 
 globals:
+  # When noise last startled the device; 0 = never.
+  - id: last_startle_ms
+    type: uint32_t
+    restore_value: false
+    initial_value: "0"
   - id: sfx_playing
     type: bool
     restore_value: false

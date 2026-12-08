@@ -70,6 +70,10 @@ substitutions:
   # mood fades faster than a good one, so the device bounces back.
   happiness_fade_up: "5"
   happiness_fade_down: "15"
+  # A startle (a loud noise) lowers happiness by startle_penalty, but not
+  # below startle_floor. At 0 noise can make the device neutral, never sad.
+  startle_penalty: "10"
+  startle_floor: "0"
 
 esphome:
   name: ${name}
@@ -699,7 +703,7 @@ script:
       - lambda: |-
           id(daruma_hub).reset_reactions();
           id(daruma_hub).react(Daruma::StateId::STARTLED);
-          id(daruma_hub).add_happiness(-10);
+          id(daruma_hub).lower_happiness(${startle_penalty}, ${startle_floor});
       - event.trigger:
           id: daruma_event
           event_type: scared

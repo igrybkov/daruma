@@ -10,13 +10,17 @@
 //   fade    each decay tick moves happiness toward 0 by a percent of
 //           itself, at least 1 point. Good and bad moods fade at their
 //           own rates.
-//   lower   a nudge (behind on the daily goal) takes happiness down, but
-//           never below a floor. Nudges alone can't make the device sad.
+//   lower   a nudge (behind on the daily goal, a loud noise) takes
+//           happiness down, but never below a floor. Nudges alone can't
+//           make the device sad.
+//   cool    a loud room startles the device once per cooldown, not on
+//           every peak.
 //
 // Plain C++ with no ESPHome includes, so a host test can check it
 // (tests/test_mood_rules.cpp).
 
 #include <algorithm>
+#include <cstdint>
 
 namespace Daruma {
 namespace Mood {
@@ -40,6 +44,10 @@ inline int fade(int happiness, int up_percent, int down_percent) {
 inline int lower(int happiness, int amount, int floor) {
   return std::min(happiness, std::max(happiness - amount, floor));
 }
+
+// May a new startle happen at `now`? `last` is the previous one, 0 for
+// never. Times in ms; the subtraction survives the millis() wrap.
+inline bool cooled_down(uint32_t last, uint32_t now, uint32_t cooldown) { return last == 0 || now - last >= cooldown; }
 
 }  // namespace Mood
 }  // namespace Daruma

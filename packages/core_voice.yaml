@@ -1,6 +1,6 @@
 # Daruma core, the parts that need the ESP32 and its audio: the voice
-# assistant, wake word, speaker and sound effects, the loudness meter, the
-# Mute switch, the voice timer, and Wi-Fi, OTA and the logger's UART. A
+# assistant, wake word, speaker and sound effects, the Mute switch, the
+# voice timer, and Wi-Fi, OTA and the logger's UART. A
 # board with a mic and a speaker includes it next to core.yaml
 # (board_box3_hardware.yaml does). A board without them, such as the
 # desktop board (board_desktop.yaml), leaves it out and gives core a
@@ -189,9 +189,7 @@ voice_assistant:
                 speaker.is_playing:
     - lambda: id(va).set_use_wake_word(false);
     - micro_wake_word.start:
-    - lambda: |-
-        id(sound_meter)->enable_loop();
-        id(daruma_hub).poke();
+    - lambda: id(daruma_hub).poke();
     - script.execute: set_idle_or_mute_phase
     - script.execute: draw_display
     - text_sensor.template.publish:
@@ -249,35 +247,6 @@ sensor:
     name: Wi-Fi signal
     entity_category: diagnostic
     update_interval: 60s
-
-  # Loudness from the shared mic. Passive: reads only while wake word
-  # detection already runs the mic, so it never holds the mic open itself.
-  - platform: sound_level
-    id: sound_meter
-    microphone: box_mic
-    passive: true
-    measurement_duration: 200ms
-    peak:
-      id: sound_peak
-      internal: true
-
-binary_sensor:
-  - platform: template
-    id: is_loud_noise
-    internal: true
-    lambda: return id(sound_peak).state > -16.0;
-    on_press:
-      # Only react to the room, never to our own voice or chimes.
-      - if:
-          condition:
-            and:
-              - lambda: return id(voice_assistant_phase) == ${voice_assist_idle_phase_id};
-              - not:
-                  media_player.is_announcing:
-              - not:
-                  speaker.is_playing:
-          then:
-            - script.execute: scared_reaction
 
 switch:
   - platform: template
@@ -349,14 +318,9 @@ script:
           then:
             - lambda: id(va).set_use_wake_word(false);
             - micro_wake_word.start:
-            - lambda: id(sound_meter)->enable_loop();
 
   - id: stop_wake_word
     then:
-      # The mic stops while the speaker plays (they share one I2S bus). The
-      # passive loudness meter would warn about that on every sound, so it
-      # pauses until the wake word starts the mic again.
-      - lambda: id(sound_meter)->disable_loop();
       - micro_wake_word.stop:
 
   - id: set_idle_or_mute_phase

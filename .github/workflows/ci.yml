@@ -256,8 +256,10 @@ jobs:
         id: art
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: examples/.esphome/daruma_pixel_art
-          key: pixel-art-${{ runner.os }}-${{ env.ESPHOME_VERSION }}-${{ hashFiles('.python-version', 'pixel/**/*.py') }}
+          path: |
+            examples/.esphome/daruma_pixel_art
+            examples/.esphome/daruma_emoji
+          key: pixel-art-${{ runner.os }}-${{ env.ESPHOME_VERSION }}-${{ hashFiles('.python-version', 'pixel/**/*.py', 'src/esphome/components/daruma_text/*.py') }}
       # The public CI secrets. The ci-head branch names this commit, for
       # the examples' git package.
       - name: Prepare the configs
@@ -273,7 +275,9 @@ jobs:
         if: steps.art.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: examples/.esphome/daruma_pixel_art
+          path: |
+            examples/.esphome/daruma_pixel_art
+            examples/.esphome/daruma_emoji
           key: ${{ steps.art.outputs.cache-primary-key }}
 
   esphome-compile:
@@ -315,8 +319,10 @@ jobs:
       - name: Restore the persona art
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: examples/.esphome/daruma_pixel_art
-          key: pixel-art-${{ runner.os }}-${{ env.ESPHOME_VERSION }}-${{ hashFiles('.python-version', 'pixel/**/*.py') }}
+          path: |
+            examples/.esphome/daruma_pixel_art
+            examples/.esphome/daruma_emoji
+          key: pixel-art-${{ runner.os }}-${{ env.ESPHOME_VERSION }}-${{ hashFiles('.python-version', 'pixel/**/*.py', 'src/esphome/components/daruma_text/*.py') }}
       # The public CI secrets. Their API key is fixed: ESPHome compiles it
       # into main.cpp, so the compiler cache can reuse that file. The
       # ci-head branch names this commit, for the example's git package.
@@ -406,8 +412,10 @@ jobs:
         id: art
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: ${{ env.DARUMA_WORK }}/build/src/examples/.esphome/daruma_pixel_art
-          key: pixel-art-${{ runner.os }}-${{ env.ESPHOME_VERSION }}-${{ hashFiles('.python-version', 'pixel/**/*.py') }}
+          path: |
+            ${{ env.DARUMA_WORK }}/build/src/examples/.esphome/daruma_pixel_art
+            ${{ env.DARUMA_WORK }}/build/src/examples/.esphome/daruma_emoji
+          key: pixel-art-${{ runner.os }}-${{ env.ESPHOME_VERSION }}-${{ hashFiles('.python-version', 'pixel/**/*.py', 'src/esphome/components/daruma_text/*.py') }}
       # The desktop build's objects. Every desktop job reads them; the
       # pytest job saves them. Both jobs build the same desktop program
       # (one build serves every time zone), and only one job can be the
@@ -437,7 +445,9 @@ jobs:
         if: ${{ !cancelled() && matrix.id == 'golden' && steps.art.outputs.cache-hit != 'true' }}
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: ${{ env.DARUMA_WORK }}/build/src/examples/.esphome/daruma_pixel_art
+          path: |
+            ${{ env.DARUMA_WORK }}/build/src/examples/.esphome/daruma_pixel_art
+            ${{ env.DARUMA_WORK }}/build/src/examples/.esphome/daruma_emoji
           key: ${{ steps.art.outputs.cache-primary-key }}
       - name: Put expected, actual and diff side by side
         if: failure()
@@ -576,8 +586,10 @@ jobs:
       - name: Restore the persona art
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: ${{ env.DARUMA_WORK }}/build/src/examples/.esphome/daruma_pixel_art
-          key: pixel-art-${{ runner.os }}-${{ env.ESPHOME_VERSION }}-${{ hashFiles('.python-version', 'pixel/**/*.py') }}
+          path: |
+            ${{ env.DARUMA_WORK }}/build/src/examples/.esphome/daruma_pixel_art
+            ${{ env.DARUMA_WORK }}/build/src/examples/.esphome/daruma_emoji
+          key: pixel-art-${{ runner.os }}-${{ env.ESPHOME_VERSION }}-${{ hashFiles('.python-version', 'pixel/**/*.py', 'src/esphome/components/daruma_text/*.py') }}
       # The --coverage objects differ from the screen tests' objects, so
       # they have a cache of their own. The screen tests job saves it: its
       # builds cover the golden job's build.
@@ -775,8 +787,10 @@ jobs:
       - name: Restore the persona art
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: ${{ env.DARUMA_WORK }}/build/src/examples/.esphome/daruma_pixel_art
-          key: pixel-art-${{ runner.os }}-${{ env.ESPHOME_VERSION }}-${{ hashFiles('.python-version', 'pixel/**/*.py') }}
+          path: |
+            ${{ env.DARUMA_WORK }}/build/src/examples/.esphome/daruma_pixel_art
+            ${{ env.DARUMA_WORK }}/build/src/examples/.esphome/daruma_emoji
+          key: pixel-art-${{ runner.os }}-${{ env.ESPHOME_VERSION }}-${{ hashFiles('.python-version', 'pixel/**/*.py', 'src/esphome/components/daruma_text/*.py') }}
       # The standard screen's objects, which the screen tests save (see
       # there). The wide and square screens change the headers that every
       # file includes, so none of their objects match: that job keeps a

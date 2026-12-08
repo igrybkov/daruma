@@ -97,7 +97,7 @@ font:
       type: gfonts
       family: ${font_family}
       weight: 700
-    id: font_menu_small
+    id: font_menu_small_glyphs
     # Manrope lacks combining accents and U+02BC (bubbles swap in U+2019).
     ignore_missing_glyphs: true
     size: ${font_size_small}
@@ -188,3 +188,8 @@ font:
       - "\U000F0521"  # toggle-switch
       - "\U000F058E"  # water-percent
       - "\U000F111C"  # window-shutter
+
+daruma_text:
+  fonts:
+    - id: font_menu_small
+      font: font_menu_small_glyphs

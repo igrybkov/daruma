@@ -52,8 +52,8 @@
 # HA trims a to-do list before it is sent (response_template below): at
 # most `max_items` tasks, titles cut to `title_chars`. A script trims its
 # own list (the blueprint has the same two inputs), and the device keeps
-# at most `max_items` of it. The device then drops glyphs its font lacks,
-# such as emoji.
+# at most `max_items` of it. The device then drops what its text font
+# can't draw, such as emoji when `emoji` is none (core.yaml).
 
 # Values for one copy; an include's vars override them.
 defaults:

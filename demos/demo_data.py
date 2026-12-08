@@ -122,7 +122,7 @@ class Task:
 # down, value, count up, count down, period.
 HABITS = [
     ("water", "Drink water", True, False, 6.2, 3, 0, "d"),
-    ("stretch", "Stretch", True, False, 0.5, 1, 0, "d"),
+    ("stretch", "🌱 Stretch", True, False, 0.5, 1, 0, "d"),
     ("snack", "Late snack", True, True, -11.0, 1, 2, "w"),
     ("stairs", "Take the stairs", True, False, 12.0, 9, 0, "m"),
     ("scroll", "Doomscrolling", False, True, -22.0, 0, 1, "d"),

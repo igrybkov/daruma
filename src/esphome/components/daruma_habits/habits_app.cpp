@@ -229,6 +229,8 @@ void HabitsApp::draw_row_(AppView &v, const Rect &r, size_t index, bool focused)
   auto &it = v.display;
   const Theme &t = v.theme;
   const Habit &h = this->list_.habits()[index];
+  // Emoji and other glyphs the font lacks would leave gaps and log warnings.
+  const std::string title = drawable_text(v.text, h.title);
   if (focused)
     Utilities::Draw::roundedRectangle(&it, r.x - v.px(2), r.y - v.px(2), r.w + v.px(4), r.h + v.px(4), v.px(8),
                                       t.on(t.panel, t.focus_color()));
@@ -240,26 +242,26 @@ void HabitsApp::draw_row_(AppView &v, const Rect &r, size_t index, bool focused)
   int right = r.right();
   if (h.up) {
     const Rect b{right - bw, r.y, bw, r.h};
-    this->draw_button_(v, b, true, h.title + " +");
+    this->draw_button_(v, b, true, title + " +");
     this->targets_.push_back(Target{Rect{b.x - v.x, b.y - v.y, b.w, b.h}, index, true});
     right = b.x - gap;
   }
   if (h.down) {
     const Rect b{right - bw, r.y, bw, r.h};
-    this->draw_button_(v, b, false, h.title + " -");
+    this->draw_button_(v, b, false, title + " -");
     this->targets_.push_back(Target{Rect{b.x - v.x, b.y - v.y, b.w, b.h}, index, false});
     right = b.x - gap;
   }
   const int tx = r.x + v.px(14);
   const int room = right - tx;
   it.print(tx, r.y + r.h * 32 / 100, v.text, t.on(t.panel, t.ink), TextAlign::CENTER_LEFT,
-           fit_text(it, v.text, h.title, room).c_str(), t.panel);
+           fit_text(it, v.text, title, room).c_str(), t.panel);
   std::string counts = habit_counts(h);
   if (!counts.empty())
     counts += " " + this->word_(habit_period_word(h.period));
   it.print(tx, r.y + r.h * 76 / 100, v.small, t.on(t.panel, t.muted), TextAlign::CENTER_LEFT,
            fit_text(it, v.small, counts, room).c_str(), t.panel);
-  UiTree::add("row", h.title, r, focused, counts);
+  UiTree::add("row", title, r, focused, counts);
 }
 
 void HabitsApp::draw_button_(AppView &v, const Rect &r, bool up, const std::string &name) {

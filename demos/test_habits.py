@@ -32,11 +32,16 @@ def _open_habits(device):
 
 def test_the_list_and_the_stats_row(device):
     tile = _board(device)
-    # Today's net: water 3, stretch 1, doomscrolling -1.
-    expect(tile).to_have_value("+3 today")
+    # Today's net: water 3, stretch 1, doomscrolling -1. The desktop build
+    # puts an emoji in the small status line.
+    expect(tile).to_have_value("🔥 +3 today")
+    # The menu's small font shrinks the 18 px emoji to its 14.
+    expect(device).to_match_screenshot("board")
     tile.tap()
     expect(device.get_by_role("row", "Drink water")).to_have_value("+3 today")
     expect(device.get_by_role("row", "Late snack")).to_have_value("+1 -2 this week")
+    # The desktop build draws emoji: the title keeps it.
+    expect(device.get_by_role("row", "🌱 Stretch")).to_have_value("+1 today")
     expect(device.get_by_role("text", "Lv 12")).to_have_value("93")
     # A habit with one side has one button.
     expect(device.get_by_role("button", "Drink water +")).to_be_visible()
@@ -67,7 +72,7 @@ def test_a_tap_scores(device):
 def test_a_reply_levels_up_and_drops(device):
     _open_habits(device)
     device.data.next_score = "R\t1\t1\t0\tYou found a Wolf Egg!\nS\t41.5\t50\t22.4\t45\t10\t540\t94\t13"
-    device.get_by_role("button", "Stretch +").tap()
+    device.get_by_role("button", "🌱 Stretch +").tap()
     expect(device).to_have_state("level_up")
     expect(device.get_by_role("text", "Lv 13")).to_be_visible()
     # The drop plays once the level up is over. Its words show in the app.

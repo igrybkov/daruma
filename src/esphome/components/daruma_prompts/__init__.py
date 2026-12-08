@@ -20,15 +20,15 @@ import esphome.automation as automation
 import esphome.codegen as cg
 import esphome.config_validation as cv
 import esphome.final_validate as fv
-from esphome.components import font
 from esphome.components.daruma import CONF_DARUMA_ID, Hub, collect_modules, daruma_ns, registry, state_id
 from esphome.components.daruma.registry import ModuleSpec
+from esphome.components.daruma_text import TextFont
 from esphome.const import CONF_ID
 from esphome.core import CORE
 
 _LOGGER = logging.getLogger(__name__)
 
-DEPENDENCIES = ["daruma", "font"]
+DEPENDENCIES = ["daruma", "daruma_text", "font"]
 
 CONF_TITLE_FONT = "title_font"
 CONF_TEXT_FONT = "text_font"
@@ -55,8 +55,8 @@ CONFIG_SCHEMA = cv.Schema(
     {
         cv.GenerateID(): cv.declare_id(PromptController),
         cv.GenerateID(CONF_DARUMA_ID): cv.use_id(Hub),
-        cv.Required(CONF_TITLE_FONT): cv.use_id(font.Font),
-        cv.Required(CONF_TEXT_FONT): cv.use_id(font.Font),
+        cv.Required(CONF_TITLE_FONT): cv.use_id(TextFont),
+        cv.Required(CONF_TEXT_FONT): cv.use_id(TextFont),
         cv.Optional(CONF_HOLD_BACK_DURING, default=["focus"]): cv.ensure_list(cv.string_strict),
         cv.Optional(CONF_ON_ANSWER): automation.validate_automation({}),
         cv.Optional(CONF_ON_SHOWN): automation.validate_automation({}),

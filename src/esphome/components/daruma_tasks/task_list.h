@@ -41,7 +41,7 @@ class TaskList : public esphome::Component {
   };
 
   // --- Setup ------------------------------------------------------------------
-  void set_font(esphome::font::Font *font) { this->font_ = font; }
+  void set_font(esphome::display::BaseFont *font) { this->font_ = font; }
   void set_timeout(uint32_t ms) { this->timeout_ms_ = ms; }
   // Starts a fetch in HA. The answer comes back through on_fetch_*() with
   // the same generation, so a reply for an older source is ignored.
@@ -123,7 +123,7 @@ class TaskList : public esphome::Component {
 
   static constexpr uint32_t QUIET_MS = 60000;  // refresh_idle() waits this long after a tap.
 
-  esphome::font::Font *font_{nullptr};
+  esphome::display::BaseFont *font_{nullptr};
   std::string source_;
   bool todo_{false};
   bool source_valid_{false};

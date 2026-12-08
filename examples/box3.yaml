@@ -70,6 +70,12 @@
 substitutions:
   name: daruma
   friendly_name: Daruma
+  # Emoji in text from HA: none, noto_mono, noto_color or twemoji. Edges
+  # sharp or soft; skin_tone none (yellow), light, medium_light, medium,
+  # medium_dark or dark. See packages/core.yaml.
+  emoji: noto_color
+  emoji_edges: soft
+  emoji_skin_tone: none
   # Optional starting values for the apps. You pick the real ones on the
   # device's page in Home Assistant ("Tasks source", "Tasks entity",
   # "Calendars", "Weather entity"); the device keeps them across reboots,

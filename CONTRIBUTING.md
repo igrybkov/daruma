@@ -194,23 +194,28 @@ bring one under the limit, drop its entry (for complexipy, run
 
 ## Pull requests
 
-Show the change in the pull request itself. A reviewer should see what
-changed without a checkout and without opening a CI run. The
-[template](.github/pull_request_template.md) has a place for them.
+Show a preview of the change in the pull request itself. A reviewer
+should see what changed without a checkout and without opening a CI run.
+The [template](.github/pull_request_template.md) has a place for the
+pictures.
 
-- Put pictures in the description for every change people can see: a
-  screen, a persona, a frame, a prompt, a GIF.
-- For a picture that changed, show it before and after, side by side.
+- Pick the pictures that tell the story: each new screen or look once,
+  and before and after for a picture whose change is the point.
+- Keep it short. About six pictures is right for most changes. A big
+  change can take a dozen, never every picture it touches.
+- Leave out pictures that moved only as a side effect, such as golden
+  pictures that shift with the random stream. Say in one line how many
+  moved and why.
+- Many pictures of one kind, such as every emotion of a new persona: one
+  contact sheet or the CI preview GIF.
 - Link pictures from the branch by commit, so the link outlives later
   pushes:
   `![Idle](https://github.com/<owner>/daruma/raw/<sha>/tests/golden/<persona>/tour/idle.png)`.
   For the "before" picture, use the commit on main.
 - A picture that is not committed, such as a GIF from the CI previews,
   goes in by drag and drop in the GitHub editor.
-- Many changed pictures: show the ones that tell the story, and a
-  contact sheet for the rest.
 - When nothing on screen changes, say so in one line.
-- After a push that changes a picture, update the description.
+- After a push that changes a shown picture, update the description.
 
 ## CI
 

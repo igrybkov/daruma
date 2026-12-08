@@ -109,8 +109,8 @@ make check
 - Look at every picture you change. Open the frames and the golden
   pictures up close: limbs attached, nothing floating, props in place.
   A passing test does not prove a picture looks right.
-- Show every change in its pull request. Put the pictures it changed
-  into the description, before and after. See
+- Show a preview of the change in its pull request: the few pictures
+  that tell the story, before and after. See
   [CONTRIBUTING.md](CONTRIBUTING.md#pull-requests).
 - A new state needs a fallback, and a step in a showcase scenario
   (`demos/scenarios/emotions.yaml` or `activities.yaml`). A test fails

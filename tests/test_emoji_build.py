@@ -112,9 +112,14 @@ class Encode(unittest.TestCase):
         self.assertEqual((g.width, g.height, g.colors), (3, 1, 0))
         self.assertEqual(g.data, [0b10100000])
 
-    def test_sharp_edges_split_at_half(self):
-        img = Image.new("RGBA", (2, 1), (255, 255, 255, 127))
-        img.putpixel((1, 0), (255, 255, 255, 128))
+    def test_sharp_edges_split_a_picture_at_half(self):
+        img = Image.new("RGBA", (2, 1), (255, 0, 0, 127))
+        img.putpixel((1, 0), (255, 0, 0, 128))
+        self.assertEqual(eb.encode(img, 1).data[2:3], [0b01000000])
+
+    def test_sharp_edges_keep_a_masks_faint_strokes(self):
+        img = Image.new("RGBA", (2, 1), (255, 255, 255, 79))
+        img.putpixel((1, 0), (255, 255, 255, 80))
         self.assertEqual(eb.encode(img, 1, mask=True).data, [0b01000000])
 
     def test_soft_edges_round_to_the_nearest_level(self):

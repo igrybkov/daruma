@@ -43,7 +43,7 @@ from esphome.components.daruma import sprite
 from esphome.const import CONF_FONT, CONF_ID
 from esphome.core import CORE, EsphomeError
 
-from . import emoji_build, emoji_sources
+from . import emoji_build, emoji_sources, opentype
 
 DEPENDENCIES = ["daruma", "font"]
 
@@ -97,7 +97,7 @@ def _built(config, size: int) -> emoji_build.Packed:
     style = config[CONF_EMOJI]
     version = config.get(CONF_VERSION) or emoji_sources.VERSIONS[style]
     glyphs = config.get(CONF_GLYPHS)
-    inputs = [Path(emoji_build.__file__).read_bytes(), Path(emoji_sources.__file__).read_bytes()]
+    inputs = [Path(m.__file__).read_bytes() for m in (emoji_build, emoji_sources, opentype)]
     mode = sprite.color_mode()
     inputs.append(json.dumps([version, glyphs, mode]).encode())
     digest = hashlib.sha256(b"".join(inputs)).hexdigest()[:16]

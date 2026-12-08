@@ -22,6 +22,7 @@ import esphome_components  # noqa: F401
 from esphome.components import daruma_text as dt
 from esphome.components.daruma_text import emoji_build as eb
 from esphome.components.daruma_text import emoji_sources as es
+from esphome.components.daruma_text import opentype as ot
 from esphome.core import CORE, EsphomeError
 from PIL import Image
 
@@ -93,7 +94,7 @@ class Built(Temp):
         self.assertEqual(len(first.glyphs), 2)
         version = es.VERSIONS["noto_color"]
         self.assertEqual(self.calls, [("noto_color", self.cache, 4, version)])
-        code = Path(eb.__file__).read_bytes() + Path(es.__file__).read_bytes()
+        code = b"".join(Path(m.__file__).read_bytes() for m in (eb, es, ot))
         digest = hashlib.sha256(code + json.dumps([version, None, "full"]).encode()).hexdigest()[:16]
         saved = self.cache / "built" / f"noto_color-4-sharp-none-{digest}.json"
         self.assertTrue(saved.exists())
@@ -383,8 +384,8 @@ class Datasource(Temp):
 
 
 class FakeFace:
-    """freetype.Face for a font with a few code points: each glyph is 2x2,
-    solid on the diagonal, 6 pixels wide."""
+    """freetype.Face for a font with a few code points: glyph i is CHARS[i].
+    Each glyph is 2x2, solid on the diagonal, 6 pixels wide."""
 
     CHARS = (0x41, 0x9F, 0xA0, 0xA9, 0x200D, 0x20E3, 0x1F345, 0x1F3FB, 0xE0000, 0xE0020, 0xE007F, 0xE0080)
 
@@ -406,9 +407,9 @@ class FakeFace:
     def get_chars(self):
         return [(cp, i) for i, cp in enumerate(self.CHARS)]
 
-    def load_char(self, char, flags):
-        self.loaded.append((char, flags))
-        empty = char == "©"
+    def load_glyph(self, glyph, flags):
+        self.loaded.append((glyph, flags))
+        empty = glyph == self.CHARS.index(0xA9)
         # Rows padded to 4 bytes, as FreeType may pad them.
         bitmap = types.SimpleNamespace(
             width=0 if empty else 2,
@@ -431,6 +432,15 @@ class NotoMono(Temp):
             self.faces.append(f)
             return f
 
+        self.ligatures = []
+        self.read = []
+
+        def ligatures(data):
+            self.read.append(data)
+            return self.ligatures
+
+        self.enterContext(mock.patch.object(ot, "ligatures", ligatures))
+        (self.dir / "f.ttf").write_bytes(b"font")
         fake = types.ModuleType("freetype")
         fake.Face = face
         fake.FT_LOAD_RENDER = 4
@@ -471,7 +481,34 @@ class NotoMono(Temp):
         solid = {(x, y) for y in range(10) for x in range(6) if img.getpixel((x, y))[3]}
         self.assertEqual(solid, {(1, 4), (2, 5)})
         self.assertEqual(img.getpixel((1, 4)), (255, 255, 255, 255))
-        self.assertEqual(self.faces[0].loaded[-1], ("\U0001f345", 4))
+        self.assertEqual(self.faces[0].loaded[-1], (FakeFace.CHARS.index(0x1F345), 4))
+
+    def test_joined_emoji_are_the_fonts_ligatures(self):
+        g = FakeFace.CHARS.index
+        self.ligatures = [
+            ((g(0x1F345), g(0x200D), g(0x1F345)), 50),
+            ((g(0x1F345), g(0x1F3FB)), 51),
+            ((g(0x1F345), 99), 52),  # 99 has no code point: left out.
+            ((g(0x1F345), g(0x200D), g(0x1F345)), 53),  # Seen before: the first stays.
+        ]
+        with mock.patch.object(es, "_noto_mono_font", self.font_at):
+            found = es.noto_mono(self.dir, 10, "abc")
+        self.assertEqual(self.read, [b"font"])
+        self.assertEqual(found[(0x1F345, 0x200D, 0x1F345)].args[1], 50)
+        self.assertEqual(found[(0x1F345, 0x1F3FB)].args[1], 51)
+        self.assertEqual(len(found), 7)
+        found[(0x1F345, 0x200D, 0x1F345)]()
+        self.assertEqual(self.faces[0].loaded[-1], (50, 4))
+
+    def test_a_glyph_takes_its_first_code_point(self):
+        # Glyph 0 stands for "A" and, later, a second code point.
+        self.ligatures = [((0, 0), 60)]
+        with (
+            mock.patch.object(FakeFace, "get_chars", lambda face: [(0x41, 0), (0x1F345, 6), (0x42, 0)]),
+            mock.patch.object(es, "_noto_mono_font", self.font_at),
+        ):
+            found = es.noto_mono(self.dir, 10, "abc")
+        self.assertEqual(set(found), {(0x1F345,), (0x41, 0x41)})
 
     def test_an_empty_glyph_is_clear(self):
         with mock.patch.object(es, "_noto_mono_font", return_value=self.dir / "f.ttf"):

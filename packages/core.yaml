@@ -65,11 +65,11 @@ substitutions:
 
   # Emoji in text from HA, such as task and habit titles. none drops them.
   # noto_mono draws Noto Emoji in the text's color. noto_color and twemoji
-  # draw them in color, joined emoji and flags too. Flash: about 130 KB
-  # for noto_mono, 460 to 540 KB for a color style.
+  # draw them in color. All draw joined emoji and flags. Flash: 125 to
+  # 205 KB for noto_mono, 325 to 445 KB for a color style.
   emoji: none
   # sharp or soft. Soft edges blend into the background; they cost about
-  # 15 percent more flash.
+  # a third more flash.
   emoji_edges: sharp
   # The one skin tone every emoji that takes one is drawn in: none (the
   # default yellow), light, medium_light, medium, medium_dark or dark.

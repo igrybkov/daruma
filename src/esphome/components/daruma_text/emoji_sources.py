@@ -27,6 +27,8 @@ from pathlib import Path
 import requests
 from PIL import Image
 
+from . import opentype
+
 VERSIONS = {
     "none": "",
     "noto_color": "16.0.0",
@@ -90,10 +92,10 @@ def _noto_mono_font(cache: Path, version: str) -> Path:
     return path
 
 
-def _mono_glyph(face, cp: int) -> Image.Image:
+def _mono_glyph(face, glyph: int) -> Image.Image:
     import freetype  # noqa: PLC0415  ESPHome's font component brings it.
 
-    face.load_char(chr(cp), freetype.FT_LOAD_RENDER | freetype.FT_LOAD_TARGET_NORMAL)
+    face.load_glyph(glyph, freetype.FT_LOAD_RENDER | freetype.FT_LOAD_TARGET_NORMAL)
     g = face.glyph
     b = g.bitmap
     size = face.size.y_ppem
@@ -107,16 +109,24 @@ def _mono_glyph(face, cp: int) -> Image.Image:
 
 
 def noto_mono(cache: Path, size: int, version: str, weight: int = 500) -> dict[tuple[int, ...], Opener]:
-    """Noto Emoji drawn at `size` pixels: white on clear, so fit() keeps it as is."""
+    """Noto Emoji drawn at `size` pixels: white on clear, so fit() keeps it as is.
+    Joined emoji are the font's ligatures, keyed by their code points with
+    tones and selectors as the font has them; pick() folds those."""
     import freetype  # noqa: PLC0415
 
-    face = freetype.Face(str(_noto_mono_font(cache, version)))
+    path = _noto_mono_font(cache, version)
+    face = freetype.Face(str(path))
     face.set_var_design_coords((weight,))
     face.set_pixel_sizes(0, size)
     out: dict[tuple[int, ...], Opener] = {}
-    for cp, _ in face.get_chars():
+    code_point: dict[int, int] = {}  # glyph -> its first code point
+    for cp, glyph in face.get_chars():
+        code_point.setdefault(glyph, cp)
         if cp >= 0xA0 and cp not in (0x200D, 0x20E3) and not 0xE0000 <= cp <= 0xE007F:
-            out[(cp,)] = partial(_mono_glyph, face, cp)
+            out[(cp,)] = partial(_mono_glyph, face, glyph)
+    for parts, joined in opentype.ligatures(path.read_bytes()):
+        if all(g in code_point for g in parts):
+            out.setdefault(tuple(code_point[g] for g in parts), partial(_mono_glyph, face, joined))
     return out
 
 

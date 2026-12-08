@@ -27,6 +27,11 @@ TONES = {
     "dark": 0x1F3FF,
 }
 MAX_COLORS = 16  # A 4-bit index per pixel.
+# Sharp edges: the alpha a pixel needs to show. Pictures split at half.
+# A mask is line art, whose strokes are often thinner than a pixel at
+# text sizes, so it keeps fainter pixels.
+SHARP_CUT = 128
+SHARP_CUT_MASK = 80
 
 
 def is_tone(cp: int) -> bool:
@@ -91,11 +96,11 @@ def to_screen(img: Image.Image, mode: str) -> Image.Image:
     return out
 
 
-def _alpha_levels(img: Image.Image, bits: int) -> list[int]:
+def _alpha_levels(img: Image.Image, bits: int, cut: int) -> list[int]:
     top = (1 << bits) - 1
     alpha = img.getchannel("A").tobytes()
     if bits == 1:
-        return [1 if a >= 128 else 0 for a in alpha]
+        return [1 if a >= cut else 0 for a in alpha]
     return [round(a * top / 255) for a in alpha]
 
 
@@ -147,7 +152,7 @@ class Glyph:
 
 def encode(img: Image.Image, bits: int, mask: bool = False) -> Glyph:
     """A fitted picture as emoji.h stores it."""
-    levels = _alpha_levels(img, bits)
+    levels = _alpha_levels(img, bits, SHARP_CUT_MASK if mask else SHARP_CUT)
     data: list[int] = []
     colors = 0
     if not mask:

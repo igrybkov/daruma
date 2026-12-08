@@ -582,18 +582,19 @@ substitutions:
 | `emoji` | Looks | Flash, about |
 |---|---|---|
 | `none` (default) | no emoji | 0 |
-| `noto_mono` | Noto Emoji, in the text's color; joined emoji show their parts | 130 KB |
-| `noto_color` | Noto Color Emoji | 460 to 540 KB |
-| `twemoji` | Twemoji | 460 to 540 KB |
+| `noto_mono` | Noto Emoji, in the text's color | 125 to 205 KB |
+| `noto_color` | Noto Color Emoji | 325 to 425 KB |
+| `twemoji` | Twemoji | 350 to 445 KB |
 
-The color styles draw joined emoji (👨‍💻), flags and keycaps as one
-picture. Soft edges blend into the background and cost about 15 percent
-more than sharp ones.
+Every style draws joined emoji (👨‍💻), flags and keycaps as one picture.
+`noto_mono` draws a flag as its country's letters on a flag. Soft edges
+blend into the background. They cost about a third more flash than sharp
+ones, and two thirds more for `noto_mono`.
 
 The device stores one set of emoji, at the size of the largest text.
 Smaller text, such as the menu's, shrinks those emoji as it draws them.
 For the sharpest small emoji, give each size its own set. That costs
-about 65 percent more flash:
+about two thirds more flash:
 
 ```yaml
 daruma_text:

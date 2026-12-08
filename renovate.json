@@ -49,6 +49,42 @@
   ],
   "packageRules": [
     {
+      "description": "Every GitHub Action and runner in one pull request",
+      "matchManagers": [
+        "github-actions"
+      ],
+      "groupName": "GitHub Actions"
+    },
+    {
+      "description": "pre-commit hooks in one pull request; clang-format and gitlint stay in their own groups",
+      "matchManagers": [
+        "pre-commit"
+      ],
+      "matchDepNames": [
+        "!pre-commit/mirrors-clang-format",
+        "!jorisroovers/gitlint"
+      ],
+      "groupName": "pre-commit hooks"
+    },
+    {
+      "description": "Python test and lint tools in one pull request (ESPHome, mutmut and the LLVM tools have their own rules)",
+      "matchManagers": [
+        "pep621"
+      ],
+      "matchDepNames": [
+        "pytest",
+        "pytest-asyncio",
+        "pytest-xdist",
+        "pytest-cov",
+        "coverage",
+        "pyyaml",
+        "pillow",
+        "grimp",
+        "pre-commit"
+      ],
+      "groupName": "Python tools"
+    },
+    {
       "description": "One update for every place that names the ESPHome version",
       "matchDepNames": [
         "esphome"
@@ -71,14 +107,15 @@
       "groupName": "gitlint"
     },
     {
-      "description": "The Python pin in .python-version: one pull request per minor release, on a monthly schedule",
+      "description": "The Python pin in .python-version: one pull request per minor release, on a monthly schedule. It stays inside the ESPHome group's requires-python (pyproject.toml, tool.uv.dependency-groups.esphome): raise both together",
       "matchManagers": [
         "pyenv"
       ],
       "groupName": "Python",
       "schedule": [
         "* 0-6 1 * *"
-      ]
+      ],
+      "allowedVersions": "<3.15"
     },
     {
       "description": "clang-format (pre-commit mirror) and clang-tidy (CI) move as one LLVM version",
@@ -87,6 +124,39 @@
         "clang-tidy"
       ],
       "groupName": "LLVM tools"
+    },
+    {
+      "description": "Merge low-risk updates without a person once every required check passes: actions, hooks and Python tools, but no major versions. CI and the main ruleset still gate them; behind main, Renovate brings the branch up to date",
+      "matchManagers": [
+        "github-actions",
+        "pre-commit",
+        "pep621"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "digest",
+        "pin",
+        "pinDigest"
+      ],
+      "automerge": true,
+      "rebaseWhen": "behind-base-branch",
+      "addLabels": [
+        "automerge"
+      ]
+    },
+    {
+      "description": "Not merged without a person: they change what the device builds or how the tests run",
+      "matchDepNames": [
+        "esphome",
+        "aioesphomeapi",
+        "mutmut",
+        "clang-tidy",
+        "pre-commit/mirrors-clang-format",
+        "gitlint-core",
+        "jorisroovers/gitlint"
+      ],
+      "automerge": false
     }
   ],
   "semanticCommits": "enabled",
@@ -97,6 +167,12 @@
     "enabled": true,
     "schedule": [
       "* 0-6 * * 1"
+    ],
+    "automerge": true,
+    "rebaseWhen": "behind-base-branch",
+    "addLabels": [
+      "automerge"
     ]
-  }
+  },
+  "automergeStrategy": "merge-commit"
 }

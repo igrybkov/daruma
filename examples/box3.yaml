@@ -53,7 +53,8 @@
 # button 10 s resets to factory settings.
 #
 # Home Assistant actions (esphome.<name>_<action>): show_message(message,
-# seconds), wink(), add_happiness(change_by), set_wellbeing(value),
+# seconds), wink(), add_happiness(change_by), lower_happiness(amount,
+# floor), set_wellbeing(value),
 # pomodoro_start(minutes), and prompt_show, prompt_update, prompt_close
 # and ask (see docs/prompts.md).
 #

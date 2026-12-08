@@ -187,6 +187,7 @@ Your own automations call the device's actions. Each is
 | `pomodoro_start(minutes)` | starts a focus block; `0` takes the focus setting |
 | `menu_open(name)` | opens a menu |
 | `wink()`, `add_happiness(change_by)`, `set_wellbeing(value)` | a wink, the mood, the plant's health |
+| `lower_happiness(amount, floor)` | a gentle nudge: lowers the mood, but not below `floor` |
 
 The device tells Home Assistant what happens on it: the "Event" entity
 fires `petted`, `scared` and `timer_finished`, menu buttons can fire

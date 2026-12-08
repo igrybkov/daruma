@@ -87,6 +87,13 @@
         "clang-tidy"
       ],
       "groupName": "LLVM tools"
+    },
+    {
+      "description": "Python in .python-version stays inside the ESPHome group's requires-python (pyproject.toml, tool.uv.dependency-groups.esphome). Raise both together when ESPHome supports the next Python",
+      "matchFileNames": [
+        ".python-version"
+      ],
+      "allowedVersions": "<3.15"
     }
   ],
   "semanticCommits": "enabled",

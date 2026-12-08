@@ -35,7 +35,8 @@ daruma_sprites:
         token: !secret habitica_api_token
 ```
 
-ESPHome merges the entry into the package, key by key. Write only the
+ESPHome merges the entry into the package, key by key
+([customize.md](customize.md#change-a-shipped-persona)). Write only the
 options you change. The rest stays as the package has it: the module,
 the "Avatar look" sensor, the focus animations and the theme. The
 persona keeps its name, "Habitica", in the Persona select.

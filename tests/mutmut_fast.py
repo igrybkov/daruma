@@ -124,6 +124,7 @@ def install(setattr=setattr) -> None:
     """
     import mutmut.__main__  # noqa: F401  Both import set_mutant_under_test by name.
     import mutmut.workers.isolation  # noqa: F401
+    import mutmut.workers.spawn_worker  # noqa: F401
 
     for name, module in list(sys.modules.items()):
         if name.split(".")[0] == "mutmut" and getattr(module, "set_mutant_under_test", None) is ORIGINAL_SET:

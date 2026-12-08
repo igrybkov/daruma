@@ -349,8 +349,15 @@ This is a public repository. Demo data is made up.
   `fix(prompts): long titles wrap inside the card`. Common scopes:
   `core`, `pixel`, `apps`, `prompts`, `menu`, `pomodoro`, `demos`,
   `docs`.
-- The pull request title follows the same format. A squash merge of
-  several commits makes it the commit on main.
+- The pull request title follows the same format.
+- A pull request lands on main with a merge commit. Every commit keeps
+  its place in the history, and release-please writes one changelog line
+  for each `feat` and `fix` commit. So each commit must stand on its own
+  and tell a reader what changed. Fold fix-ups into the commit they fix
+  (`git commit --fixup`, then `git rebase -i --autosquash`) before the
+  pull request is ready.
+- Stacked pull requests: merge the base first. The next one then
+  targets main and merges as it is, with no rebase.
 - gitlint checks the format ([.gitlint](.gitlint)): locally after
   `uvx pre-commit install`, and in CI. To check your branch by hand:
   `uvx --from gitlint-core==0.19.1 gitlint --commits origin/main..HEAD`.

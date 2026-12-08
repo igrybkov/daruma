@@ -39,6 +39,12 @@ static void test_fade() {
   CHECK(fade(-40, 5, 0) == -40);
   CHECK(fade(-40, 0, 15) == -34);
   CHECK(fade(40, 5, 0) == 38);
+  // One point is enough to fade, and a stopped side keeps it.
+  CHECK(fade(1, 0, 15) == 1);
+  CHECK(fade(-1, 5, 0) == -1);
+  // 1 percent still fades.
+  CHECK(fade(100, 1, 15) == 99);
+  CHECK(fade(-100, 5, 1) == -99);
   // A full fade lands on 0, never past it.
   CHECK(fade(60, 100, 100) == 0);
   CHECK(fade(-60, 100, 100) == 0);
@@ -73,6 +79,8 @@ static void test_lower() {
   CHECK(lower(0, 10, 0) == 0);
   CHECK(lower(-40, 10, 0) == -40);
   CHECK(lower(-30, 10, -30) == -30);
+  // A nudge never raises happiness.
+  CHECK(lower(-40, -10, 0) == -40);
   // A floor of -100 is the old, plain subtraction.
   CHECK(lower(-60, 10, -100) == -70);
   CHECK(lower(-95, 10, -100) == -100);

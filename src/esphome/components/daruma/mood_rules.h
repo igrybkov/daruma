@@ -21,25 +21,24 @@
 namespace Daruma {
 namespace Mood {
 
+// One fade step for a mood of `size` points: `percent` of it, at least 1.
+// A percent of 0 or less stops the fade.
+inline int fade_step(int size, int percent) { return percent > 0 ? std::max(size * percent / 100, 1) : 0; }
+
 // Happiness after one decay tick. `up_percent` fades a good mood,
-// `down_percent` a bad one; 0 keeps that side as it is.
+// `down_percent` a bad one.
 inline int fade(int happiness, int up_percent, int down_percent) {
-  if (happiness == 0)
-    return 0;
-  const int percent = happiness > 0 ? up_percent : down_percent;
-  if (percent <= 0)
-    return happiness;
-  const int size = happiness > 0 ? happiness : -happiness;
-  const int step = std::max(size * percent / 100, 1);
-  return happiness > 0 ? happiness - step : happiness + step;
+  if (happiness > 0)
+    return happiness - fade_step(happiness, up_percent);
+  if (happiness < 0)
+    return happiness + fade_step(-happiness, down_percent);
+  return 0;
 }
 
 // Happiness after a nudge down by `amount` that stops at `floor`. Already
 // at or below the floor, it stays where it is.
 inline int lower(int happiness, int amount, int floor) {
-  if (happiness <= floor)
-    return happiness;
-  return std::max(happiness - amount, floor);
+  return std::min(happiness, std::max(happiness - amount, floor));
 }
 
 }  // namespace Mood

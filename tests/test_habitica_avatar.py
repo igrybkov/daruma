@@ -416,7 +416,7 @@ def test_off_grid_blocks_are_logged_per_sprite(caplog):
 
 def test_constants():
     assert sources.ASSETS_URL == "https://habitica-assets.s3.amazonaws.com/mobileApp/images/"
-    assert sources.CACHE_FOLDER == "daruma_habitica"
+    assert sources.CACHE_FOLDER == "habitica_sprites"
     assert sources.CLIENT == "daruma-habitica-persona"
     assert sources.TIMEOUT == 20
 
@@ -551,7 +551,7 @@ def test_source_from(tmp_path):
     marker = sources.MemorySource({})
     assert sources.source_from("fixture", None, lambda: marker) is marker
     cdn = sources.source_from("cdn", tmp_path, lambda: marker)
-    assert isinstance(cdn, sources.CdnSource) and cdn.folder == tmp_path / "daruma_habitica"
+    assert isinstance(cdn, sources.CdnSource) and cdn.folder == tmp_path / "habitica_sprites"
     folder = sources.source_from(f"dir:{tmp_path}", None, lambda: marker)
     assert isinstance(folder, sources.DirSource) and folder.folder == tmp_path
     home = sources.source_from("dir:~/sprites", None, lambda: marker)

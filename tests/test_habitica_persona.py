@@ -88,7 +88,7 @@ def test_user_from_api_saves_the_last_look(tmp_path, caplog):
     with caplog.at_level("DEBUG"):
         assert api.user_from_api(USER_ID, TOKEN, tmp_path) == USER
     saved = api.last_look_path(tmp_path)
-    assert saved == tmp_path / "daruma_habitica" / "last_look.json"
+    assert saved == tmp_path / "habitica_sprites" / "last_look.json"
     assert saved.read_text() == json.dumps(USER, sort_keys=True, indent=1)
     assert TOKEN not in saved.read_text() and USER_ID not in saved.read_text()
     assert TOKEN not in caplog.text and USER_ID not in caplog.text
@@ -484,4 +484,4 @@ def test_no_habitica_sprite_or_cache_is_committed():
 
 def test_the_review_check_would_catch_a_sprite():
     assert Path("art/x/Pet-Wolf-Base.png").name.startswith(SPRITE_PREFIXES)
-    assert sources.CACHE_FOLDER in Path("build/daruma_habitica/skin_a.png").parts
+    assert sources.CACHE_FOLDER in Path("build/habitica_sprites/skin_a.png").parts

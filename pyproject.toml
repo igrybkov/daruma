@@ -67,7 +67,7 @@ lint = [
     "gitlint-core==0.19.1",
     "pre-commit==4.7.0",
 ]
-tidy = ["clang-tidy==23.1.4"]
+tidy = ["clang-tidy==23.1.6"]
 # Coverage of the tests (CI's coverage jobs) for the Python. The C++ comes
 # from gcc's gcov (tests/coverage_report.py).
 coverage = [

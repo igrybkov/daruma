@@ -31,9 +31,9 @@ struct Rig {
   std::vector<int> fetched;
   std::vector<std::string> calls;  // "tick:<uid>" and "start", in order.
   Rig() {
-    y.set_fetcher([this](int g) { fetched.push_back(g); });
-    y.set_ticker([this](const std::string &uid) { calls.push_back("tick:" + uid); });
-    y.set_starter([this]() { calls.push_back("start"); });
+    y.set_fetcher([this](int g) { fetched.emplace_back(g); });
+    y.set_ticker([this](const std::string &uid) { calls.emplace_back("tick:" + uid); });
+    y.set_starter([this]() { calls.emplace_back("start"); });
     y.set_timeout(1000);
   }
   void shown() {
@@ -166,7 +166,7 @@ static void test_no_answer_gives_up() {
 static void test_the_default_timeout() {
   HabiticaYesterday y;
   std::vector<int> fetched;
-  y.set_fetcher([&fetched](int g) { fetched.push_back(g); });
+  y.set_fetcher([&fetched](int g) { fetched.emplace_back(g); });
   y.open(0);
   y.on_list(fetched.back(), "Y\nD\tu1\tStretch", 0);
   y.toggle(0);

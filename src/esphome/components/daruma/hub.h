@@ -24,6 +24,7 @@
 #include "ha_calls.h"
 #include "layout.h"
 #include "module.h"
+#include "mood_rules.h"
 #include "profile.h"
 #include "signals.h"
 #include "state_machine.h"
@@ -241,6 +242,14 @@ class Hub : public esphome::Component {
   void add_happiness(int delta, bool update_last_change = true);
   int get_happiness() const { return this->happiness_; }
   void decay_happiness();
+  // A nudge down that stops at `floor` (mood_rules.h): it can lower the
+  // mood, but never below that.
+  void lower_happiness(int amount, int floor);
+  // How fast a good and a bad mood fade, in percent per decay tick.
+  void set_happiness_fade(int up_percent, int down_percent) {
+    this->fade_up_ = up_percent;
+    this->fade_down_ = down_percent;
+  }
   // A mood by name, any case; "Auto" (or "") returns control to the mood logic.
   void force_mood(const std::string &mood);
   void reset_reactions();
@@ -536,6 +545,8 @@ class Hub : public esphome::Component {
   std::function<void(const std::string &)> sound_player_;
 
   int happiness_{0};
+  int fade_up_{5};
+  int fade_down_{15};
   bool init_in_progress_{true};
   uint32_t last_happiness_change_{0};
   uint32_t last_mood_change_{0};

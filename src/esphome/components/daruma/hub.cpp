@@ -247,12 +247,17 @@ void Hub::add_happiness(int delta, bool update_last_change) {
 }
 
 void Hub::decay_happiness() {
-  // Drift 5% toward zero, but not within 15 minutes of a real change.
+  // Fade toward zero (mood_rules.h), but not within 15 minutes of a real change.
   if (this->has_happiness_changed_(900000) || this->happiness_ == 0)
     return;
-  int delta = this->happiness_ > 0 ? (int) std::max(this->happiness_ * 0.05f, 1.0f)
-                                   : (int) std::min(this->happiness_ * 0.05f, -1.0f);
-  this->add_happiness(-delta, false);
+  this->set_happiness(Mood::fade(this->happiness_, this->fade_up_, this->fade_down_), false);
+}
+
+void Hub::lower_happiness(int amount, int floor) {
+  // At the floor the nudge is a no-op, and must not hold off the fade.
+  const int lowered = Mood::lower(this->happiness_, amount, floor);
+  if (lowered != this->happiness_)
+    this->set_happiness(lowered);
 }
 
 void Hub::force_mood(const std::string &mood) {

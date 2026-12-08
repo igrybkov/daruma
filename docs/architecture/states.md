@@ -94,3 +94,19 @@ validation step, where the whole config is visible:
 
 So a new state can never go unnoticed. It ships with a sensible default, or
 the build fails.
+
+## Happiness
+
+The mood comes from happiness, -100 to 100. Below -50 the device is sad.
+Above 50 it is happy. In between it is neutral.
+
+Events move it: a pet adds 10, a startle takes 10, a finished pomodoro adds
+10 or more. Every 15 minutes it fades toward 0, unless it changed in the
+last 15 minutes. The device should read as a cheerful partner, so a bad
+mood fades faster than a good one. `happiness_fade_up` and
+`happiness_fade_down` in `core.yaml` set the rates, in percent per tick.
+
+A nudge, such as "behind on the daily goal", lowers happiness only down to a
+floor (`pomo_behind_floor`, 0 by default). Nudges alone can't make the
+device sad. The rules live in `mood_rules.h`, with a host test in
+`tests/test_mood_rules.cpp`.

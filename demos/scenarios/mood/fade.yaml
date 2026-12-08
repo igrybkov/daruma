@@ -9,9 +9,13 @@ test_personas: [Eyes]
 steps:
   - set: {Happiness level: -80}
   - expect: {state: sad}
-  # Two decay ticks past the hold: -80 -> -78 -> -76 (3% each).
-  - skip: 1800
-  - expect: {entity: {name: Happiness level, value: -76}, state: sad}
+  # No fade within the 15-minute hold. Then a decay tick every 15 minutes
+  # eases it toward 0, 3% each: -80 -> -78 -> -76. The ticks keep their
+  # own clock, so each expect waits up to one interval for the next one.
+  - skip: 890
+  - expect: {entity: {name: Happiness level, value: -80}}
+  - expect: {entity: {name: Happiness level, value: -78}, timeout: 920}
+  - expect: {entity: {name: Happiness level, value: -76}, state: sad, timeout: 920}
   # A pet starts from 0, not from -76.
   - pet: true
   - expect: {entity: {name: Happiness level, value: 10}}

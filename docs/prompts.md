@@ -27,9 +27,10 @@ event in full. The rest of this page explains what you just saw.
 | [Habitica nudges](../blueprints/automation/habitica_nudges.yaml) (automation) | A card when a Habitica move clearly helps; its button casts the skill or presses the button. | <a href="https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fraw.githubusercontent.com%2Figrybkov%2Fdaruma%2Fmain%2Fblueprints%2Fautomation%2Fhabitica_nudges.yaml"><img src="https://my.home-assistant.io/badges/blueprint_import.svg" alt="Import blueprint" width="296"></a> |
 | [Habitica morning](../blueprints/automation/habitica_morning.yaml) (automation) | Before your Habitica day starts: tick yesterday's dailies, then Start my day. | <a href="https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fraw.githubusercontent.com%2Figrybkov%2Fdaruma%2Fmain%2Fblueprints%2Fautomation%2Fhabitica_morning.yaml"><img src="https://my.home-assistant.io/badges/blueprint_import.svg" alt="Import blueprint" width="296"></a> |
 | [Habitica habits](../blueprints/script/habitica_habits.yaml) (script) | Lists your Habitica habits for the Habits app, and scores one on a tap. Setup: [habitica.md](habitica.md). | <a href="https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fraw.githubusercontent.com%2Figrybkov%2Fdaruma%2Fmain%2Fblueprints%2Fscript%2Fhabitica_habits.yaml"><img src="https://my.home-assistant.io/badges/blueprint_import.svg" alt="Import blueprint" width="296"></a> |
+| [Habitica look changed](../blueprints/automation/habitica_look_changed.yaml) (automation) | Not a card. Tells you to rebuild when your Habitica look changed, for the Habitica persona ([habitica-avatar.md](habitica-avatar.md)). | <a href="https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fraw.githubusercontent.com%2Figrybkov%2Fdaruma%2Fmain%2Fblueprints%2Fautomation%2Fhabitica_look_changed.yaml"><img src="https://my.home-assistant.io/badges/blueprint_import.svg" alt="Import blueprint" width="296"></a> |
 
-Each blueprint asks for the device's node name (default `daruma`, as in
-examples/box3.yaml), since the action names come from it.
+Each blueprint that uses cards asks for the device's node name (default
+`daruma`, as in examples/box3.yaml), since the action names come from it.
 
 ## Actions
 
@@ -287,10 +288,13 @@ The blueprints are listed with import buttons under
   in a sensor attribute into a source for the Tasks app.
 - `blueprints/script/habitica_habits.yaml`: not a prompt. It is the
   Habits app's source for Habitica.
+- `blueprints/automation/habitica_look_changed.yaml`: not a prompt. It
+  tells you to rebuild when your Habitica look changed
+  ([habitica-avatar.md](habitica-avatar.md)).
 
 The doorbell and the quiz show the card with `prompt_show` and wait for
 the answer event, so the wait can be longer than `ask` allows.
 
-All of them ask for the node name (default `daruma`, as in
+The card blueprints ask for the node name (default `daruma`, as in
 examples/box3.yaml), since the action names come from it, not from the
 device's name in HA.

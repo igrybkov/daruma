@@ -32,7 +32,7 @@ runs:
         sudo chmod 755 /usr/local/bin/apt-fast
     # A hit unpacks the files of every package and skips dpkg. That is
     # most of the time an install takes, and it needs no apt mirror.
-    - uses: awalsh128/cache-apt-pkgs-action@009d70260b0f2e115cfa77447f8bd04c8e797064 # v2.0.0
+    - uses: awalsh128/cache-apt-pkgs-action@9b0ebd2696a96af6cadc7d8863f1facc97353a82 # v2.0.4
       with:
         packages: libsdl2-dev ffmpeg
         version: ${{ env.APT_CACHE_VERSION }}

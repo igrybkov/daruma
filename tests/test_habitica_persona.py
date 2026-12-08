@@ -234,31 +234,29 @@ def stripes(rows: list[tuple[int, int, int]], w: int = 47) -> Image.Image:
 SKY, HAZE, HILL, GRASS = (100, 150, 250), (120, 160, 240), (90, 170, 80), (80, 160, 60)
 
 
-def test_side_colors_split_at_the_horizon():
-    bg = stripes([SKY, HAZE, HILL, GRASS, GRASS])
-    assert room.side_colors(bg) == [SKY, SKY, GRASS, GRASS, GRASS]
+def test_side_colors_carry_on_each_row():
+    bg = stripes([SKY, HAZE, HILL, GRASS])
+    assert room.side_colors(bg) == [(SKY, SKY), (HAZE, HAZE), (HILL, HILL), (GRASS, GRASS)]
 
 
-def test_side_colors_take_each_rows_most_common_color():
-    bg = stripes([SKY] * 3)
-    bg.paste((*GRASS, 255), (0, 1, 20, 2))  # Under half of the row.
-    bg.paste((*GRASS, 255), (0, 2, 47, 3))
-    assert room.side_colors(bg) == [SKY, SKY, GRASS]
+def test_a_side_carries_on_its_own_edge():
+    bg = stripes([SKY])
+    bg.paste((*HILL, 255), (0, 0, 16, 1))  # A hill a third of the row wide, at the left.
+    assert room.side_colors(bg) == [(HILL, SKY)]
 
 
-def test_side_colors_take_the_most_common_not_the_largest_color():
-    bg = stripes([SKY, GRASS, GRASS])
-    bg.paste((*SKY, 255), (0, 1, 10, 2))  # A little sky in a row of grass: still grass.
-    assert room.side_colors(bg) == [SKY, GRASS, GRASS]
+def test_a_small_thing_at_the_edge_is_not_stretched():
+    bg = stripes([SKY])
+    bg.paste((*HILL, 255), (32, 0, 47, 1))  # Leaves under a third of the row, at the right.
+    assert room.side_colors(bg) == [(SKY, SKY)]
 
 
-def test_a_row_halfway_is_sky():
-    sky, mid, ground = (100, 100, 100), (105, 100, 100), (110, 100, 100)
-    assert room.side_colors(stripes([sky, mid, ground])) == [sky, sky, ground]
-
-
-def test_one_color_is_all_sky():
-    assert room.side_colors(stripes([SKY] * 4)) == [SKY] * 4
+def test_the_edge_color_is_the_most_common_of_its_columns():
+    bg = stripes([SKY] * 2)
+    bg.putpixel((0, 0), (*HILL, 255))  # One stray pixel at the very edge.
+    bg.paste((*GRASS, 255), (0, 1, 2, 2))
+    bg.paste((*GRASS, 255), (20, 1, 47, 2))
+    assert room.side_colors(bg) == [(SKY, SKY), (GRASS, GRASS)]
 
 
 def test_room_around_a_background():
@@ -268,6 +266,7 @@ def test_room_around_a_background():
     assert out.size == (room.W, room.H) == (64, 48)
     assert out.getpixel((8, 0)) == (1, 2, 3, 255)  # The top row is cut: row 1 is the room's row 0.
     assert out.getpixel((0, 18)) == (*SKY, 255) and out.getpixel((63, 19)) == (*GRASS, 255)
+    assert out.getpixel((31, 18)) == (*SKY, 255) and out.getpixel((32, 19)) == (*GRASS, 255)
     assert out.getpixel((7, 0)) == (*SKY, 255) and out.getpixel((55, 47)) == (*GRASS, 255)
 
 
@@ -304,7 +303,7 @@ def test_the_rider_and_book_follow_the_mount():
 
 def test_the_pet_clears_the_plaque():
     assert actor.PLAQUE_CLEAR == 17
-    assert habitica.FIXTURE_LAYERS.pet_shift == 2  # The fixture's pet starts at room column 15.
+    assert habitica.FIXTURE_LAYERS.pet_shift == 3  # The fixture's pet starts at room column 14.
     far = solid_pet(left=20)
     assert far.pet_shift == 0
     assert solid_pet(left=0).pet_shift == 9

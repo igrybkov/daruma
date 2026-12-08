@@ -1,7 +1,8 @@
 """Made-up Home Assistant data for demos and tests.
 
 The desktop build asks "Home Assistant" for calendar events and to-do items
-through the API, and subscribes to the states the Controls tiles show. The
+through the API, and subscribes to the states the Controls tiles and the
+Habitica module show. The
 harness answers with these. Nothing here comes from a
 real home: the names are invented, and every day looks the same, so runs
 repeat exactly.
@@ -66,6 +67,26 @@ CONTROLS = {
     "fan.ceiling": {"state": "on", "percentage": "67", "percentage_step": "33.333333333333336"},
 }
 
+# A made-up Habitica hero, as the integration's entities show it (prefix
+# `demo_hero`, the desktop build's `user`). The day has started and HP is
+# up, so Start my day and Revive are unavailable. A button never pressed
+# is "unknown"; one pressed holds the time it was.
+HABITICA = {
+    "sensor.demo_hero_health": {"state": "41.5"},
+    "sensor.demo_hero_experience": {"state": "380"},
+    "sensor.demo_hero_next_level": {"state": "520"},
+    "sensor.demo_hero_mana": {"state": "22.4"},
+    "sensor.demo_hero_max_mana": {"state": "45"},
+    "sensor.demo_hero_level": {"state": "12"},
+    "sensor.demo_hero_class": {"state": "healer"},
+    "sensor.demo_hero_gold": {"state": "93.71"},
+    "switch.demo_hero_rest_in_the_inn": {"state": "off"},
+    "button.demo_hero_buy_a_health_potion": {"state": "unknown"},
+    "button.demo_hero_start_my_day": {"state": "unavailable"},
+    "button.demo_hero_revive_from_death": {"state": "unavailable"},
+    "button.demo_hero_allocate_all_stat_points": {"state": "2026-01-05T08:12:00+00:00"},
+}
+
 # The tracks the demo player skips through.
 TRACKS = ["Rain on a Tin Roof", "Lanterns at Dusk", "Paper Boats"]
 
@@ -97,6 +118,46 @@ class Task:
     flag: str = ""  # "f" flagged, "o" overdue, "d" due today
 
 
+# The habits the Habits app shows (script.demo_habits): id, title, up,
+# down, value, count up, count down, period.
+HABITS = [
+    ("water", "Drink water", True, False, 6.2, 3, 0, "d"),
+    ("stretch", "Stretch", True, False, 0.5, 1, 0, "d"),
+    ("snack", "Late snack", True, True, -11.0, 1, 2, "w"),
+    ("stairs", "Take the stairs", True, False, 12.0, 9, 0, "m"),
+    ("scroll", "Doomscrolling", False, True, -22.0, 0, 1, "d"),
+]
+# The hero's sensors a score's reply carries, in the order of an S line
+# without max HP.
+HERO_STATS = ["health", "mana", "max_mana", "experience", "next_level", "gold", "level"]
+
+
+@dataclass
+class DemoHabit:
+    id: str
+    title: str
+    up: bool
+    down: bool
+    value: float
+    count_up: int
+    count_down: int
+    period: str
+
+    def line(self) -> str:
+        """The H line the device gets for it."""
+        sides = f"{int(self.up)}\t{int(self.down)}"
+        counts = f"{self.count_up}\t{self.count_down}"
+        return f"H\t{self.id}\t{sides}\t{self.value}\t{counts}\t{self.period}\t{self.title}"
+
+    def score(self, up: bool) -> None:
+        if up:
+            self.count_up += 1
+            self.value += 0.5
+        else:
+            self.count_down += 1
+            self.value -= 0.5
+
+
 @dataclass
 class DemoData:
     tasks: list[Task] = field(
@@ -110,15 +171,47 @@ class DemoData:
         ]
     )
 
-    entities: dict[str, dict[str, str]] = field(default_factory=lambda: {k: dict(v) for k, v in CONTROLS.items()})
-    # Controls actions performed: (action, entity).
+    entities: dict[str, dict[str, str]] = field(
+        default_factory=lambda: {k: dict(v) for k, v in (CONTROLS | HABITICA).items()}
+    )
+    # Controls actions and Habitica button presses performed: (action, entity).
     controlled: list[tuple[str, str]] = field(default_factory=list)
+
+    habits: list[DemoHabit] = field(default_factory=lambda: [DemoHabit(*h) for h in HABITS])
+    # Scores the Habits app asked for: (habit id, direction).
+    scored: list[tuple[str, str]] = field(default_factory=list)
+    # What the next score answers, in the device's lines; None for an
+    # ordinary reply with the hero's numbers.
+    next_score: str | None = None
 
     # HA actions to refuse, as HA does when an entity is gone or a call
     # fails: "calendar.get_events", "todo.get_items".
     failing: set[str] = field(default_factory=set)
+    # The error HA gives for a refused action.
+    error: str = "demo: refused"
     # The home's time zone (an IANA name): its days start at local midnight.
     zone: str = "UTC"
+
+    def habits_reply(self, data: dict[str, str]) -> str:
+        """The habits script, as the device's response template renders it."""
+        if data.get("op") == "score":
+            return self._score(data["id"], data.get("direction", "up"))
+        rows = [f"L\t{len(self.habits)}"]
+        rows += [h.line() for h in self.habits]
+        return "\n".join(rows)
+
+    def _score(self, habit_id: str, direction: str) -> str:
+        self.scored.append((habit_id, direction))
+        reply, self.next_score = self.next_score, None
+        if reply is not None:
+            return reply
+        for h in self.habits:
+            if h.id == habit_id:
+                h.score(direction == "up")
+        hero = [self.entity_value(f"sensor.demo_hero_{k}", None) for k in HERO_STATS]
+        hero.insert(1, "50")  # Max HP: no sensor.
+        delta = "0.5" if direction == "up" else "-0.5"
+        return f"R\t1\t{delta}\t0\t\nS\t" + "\t".join(v or "-1" for v in hero)
 
     def _at(self, day: date, hour: int = 0, minute: int = 0) -> int:
         """Epoch seconds of a local time on `day`."""
@@ -215,6 +308,8 @@ class DemoData:
             return True, self.calendar(epoch(data["start_date_time"]), epoch(data["end_date_time"]))
         if action in ("todo.get_items", "recorder.get_statistics"):
             return True, self.todo()
+        if action == "script.demo_habits":
+            return True, self.habits_reply(data)
         if action == "weather.get_forecasts":
             return True, self.weather(data.get("type", "hourly"), now)
         if data.get("entity_id") in self.entities:

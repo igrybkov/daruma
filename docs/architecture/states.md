@@ -43,6 +43,8 @@ How it is built:
   error, waking and attention; the reactions petted, startled,
   celebrate and paint (see the `goal` signal in [signals.md](signals.md)). Pomodoro adds focus, break, focus_done, goal, paused,
   focus_stopped and break_over. Tasks adds task_done and tasks_done.
+  Habitica adds the reactions level_up, hurt and drop, and the activities
+  fainted and resting. Habits adds the reactions habit_up and habit_down.
 - A reaction has a duration. A duration of 0 means sound only (`paused`).
   A reaction whose chain passes through `celebrate` ends with a double
   wink.
@@ -94,3 +96,25 @@ validation step, where the whole config is visible:
 
 So a new state can never go unnoticed. It ships with a sensible default, or
 the build fails.
+
+## Happiness
+
+The mood comes from happiness, -100 to 100. Below -50 the device is sad.
+Above 50 it is happy. In between it is neutral.
+
+The device should read as a cheerful partner, not a pet that needs care.
+Neglect may make it sad. Any attention brings it straight back.
+
+- A good thing lifts a bad mood to 0 first, then adds its amount. A pet
+  adds 10; a finished pomodoro adds 10 or more. So one pet ends any
+  sadness. `happiness_bounce_back` in `core.yaml` turns this off.
+- Every 15 minutes happiness fades toward 0, unless it changed in the last
+  15 minutes. `happiness_fade_up` (5) and `happiness_fade_down` (3) set
+  the rates, in percent per tick. A bad mood eases off slowly, so a whole
+  workday behind on the goal, with no attention, ends sad.
+- Behind on the daily goal, the hourly check takes `pomo_behind_penalty`,
+  down to `pomo_behind_floor` (-100 by default). Set the floor to 0 and
+  being behind never makes the device sad.
+
+The rules live in `mood_rules.h`, with a host test in
+`tests/test_mood_rules.cpp`.

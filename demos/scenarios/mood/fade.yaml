@@ -1,0 +1,30 @@
+name: fade
+description: >-
+  Sad, then cheered up. Happiness set low makes the device sad. After the
+  15-minute hold, each tick eases it toward 0 a little. One pet lifts it
+  to neutral at once. A nudge with a floor lowers happiness, but only to
+  the floor.
+personas: [Eyes]
+test_personas: [Eyes]
+steps:
+  - set: {Happiness level: -80}
+  - expect: {state: sad}
+  # No fade within the 15-minute hold. Then a decay tick every 15 minutes
+  # eases it toward 0, 3% each: -80 -> -78 -> -76. The ticks keep their
+  # own clock, so each expect waits up to one interval for the next one.
+  - skip: 890
+  - expect: {entity: {name: Happiness level, value: -80}}
+  - expect: {entity: {name: Happiness level, value: -78}, timeout: 920}
+  - expect: {entity: {name: Happiness level, value: -76}, state: sad, timeout: 920}
+  # A pet starts from 0, not from -76.
+  - pet: true
+  - expect: {entity: {name: Happiness level, value: 10}}
+  - expect: {state: neutral, timeout: 10}
+  # A nudge stops at its floor, and does nothing below it.
+  - set: {Happiness level: 15}
+  - action: {name: lower_happiness, amount: 10, floor: 0}
+  - expect: {entity: {name: Happiness level, value: 5}}
+  - action: {name: lower_happiness, amount: 10, floor: 0}
+  - expect: {entity: {name: Happiness level, value: 0}}
+  - action: {name: lower_happiness, amount: 10, floor: 0}
+  - expect: {entity: {name: Happiness level, value: 0}}

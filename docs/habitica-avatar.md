@@ -49,7 +49,7 @@ What the build does:
 - It saves the look as the last look in the builder's data folder. When
   Habitica can't be reached, it uses the last look and logs a warning.
 - With `source: cdn`, it downloads each sprite once into
-  `daruma_habitica/` in the builder's data folder. A build without the
+  `habitica_sprites/` in the builder's data folder. A build without the
   network uses the sprites it has.
 - A missing sprite is left out, with a warning. One piece of gear never
   stops the build.

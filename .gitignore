@@ -17,4 +17,4 @@ build/
 mutants/
 # Habitica sprites the habitica persona downloads while it builds. They are
 # CC-BY-NC-SA art: never commit them (docs: pixel/persona-habitica).
-daruma_habitica/
+habitica_sprites/

@@ -74,6 +74,8 @@ Each part is a package. Include it to turn it on. Leave it out to drop it.
 | **A question from Home Assistant** | **The doorbell** | **A quiz** |
 | ![Settings: Sounds, Do not disturb, Mic mute and Jokes, each with a switch](docs/demos/screens/daruma-settings.png) | ![The voice assistant: "Will it rain tomorrow?"](docs/demos/screens/daruma-voice.png) | ![The quick panel: Sounds, Do not disturb, Mic mute, Jokes and Temperature as round tiles over the persona](docs/demos/screens/daruma-quick.png) |
 | **Settings** | **Voice assistant** | **Quick panel: swipe down from the top** |
+| ![Character: a Habitica hero's level, class, gold, and HP, XP and MP bars, with Buy potion and Allocate buttons](docs/demos/screens/daruma-character.png) | ![Habits: the hero's stats row, then habits with a value bar, counts and plus and minus buttons](docs/demos/screens/daruma-habits.png) | |
+| **Habitica: Character** | **Habits** | |
 
 ![Daruma at work: a focus block reaches the day's goal, a task is checked off, the Calendar's Agenda, the weather, and a question from Home Assistant](docs/demos/daruma-work.gif)
 
@@ -185,6 +187,7 @@ Your own automations call the device's actions. Each is
 | `pomodoro_start(minutes)` | starts a focus block; `0` takes the focus setting |
 | `menu_open(name)` | opens a menu |
 | `wink()`, `add_happiness(change_by)`, `set_wellbeing(value)` | a wink, the mood, the plant's health |
+| `lower_happiness(amount, floor)` | a gentle nudge: lowers the mood, but not below `floor` |
 
 The device tells Home Assistant what happens on it: the "Event" entity
 fires `petted`, `scared` and `timer_finished`, menu buttons can fire
@@ -208,6 +211,7 @@ Everything is a part you can swap, change or add to. The manual,
 | [Signals](docs/customize.md#signals-progress-wellbeing-sky-goal) | grow the plant from anything Home Assistant knows |
 | [Modules](docs/customize.md#your-own-module) | new states, actions and buttons in a few lines of YAML |
 | [Prompts](docs/prompts.md) and [blueprints](#home-assistant-talks-to-it) | cards and questions from Home Assistant, ready to import |
+| [Habitica](docs/habitica.md) | dailies and to-dos on the device; each focus block earns XP |
 | [Screens and boards](docs/customize.md#other-screens-and-boards) | wide, square, black and white, buttons only |
 | [Your own repository](docs/private-packages.md) | keep personas and apps in a repository of your own, private or public |
 

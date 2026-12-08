@@ -31,7 +31,7 @@ from PIL import Image
 log = logging.getLogger(__name__)
 
 ASSETS_URL = "https://habitica-assets.s3.amazonaws.com/mobileApp/images/"
-CACHE_FOLDER = "daruma_habitica"  # Inside the builder's data folder; in .gitignore.
+CACHE_FOLDER = "habitica_sprites"  # Inside the builder's data folder; in .gitignore. Not the component's name.
 # Habitica asks third-party tools to name themselves in this header.
 CLIENT = "daruma-habitica-persona"
 TIMEOUT = 20  # Seconds per download.
@@ -134,7 +134,7 @@ class CdnSource:
 def source_from(spec: str, data_dir: Path | None, fixture: Callable[[], Source]) -> Source:
     """The source a `source:` option names: `fixture`, `cdn` or `dir:<path>`.
 
-    `cdn` keeps its downloads in `data_dir`/daruma_habitica.
+    `cdn` keeps its downloads in `data_dir`/habitica_sprites.
     """
     if spec == "fixture":
         return fixture()

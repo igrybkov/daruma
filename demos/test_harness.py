@@ -71,6 +71,98 @@ def test_controls_entities_start_as_the_demos_show_them():
     assert DemoData().entity_value("switch.kettle", None) == "off"
 
 
+def test_habitica_entities_start_as_the_demos_show_them():
+    data = DemoData()
+    # The Controls entities are still there next to them.
+    assert data.entity_value("light.desk_lamp", None) == "on"
+    assert data.entity_value("sensor.demo_hero_health", None) == "41.5"
+    assert data.entity_value("sensor.demo_hero_class", None) == "healer"
+    assert data.entity_value("button.demo_hero_revive_from_death", None) == "unavailable"
+    # A button press is recorded and changes nothing.
+    assert data.answer("button.press", {"entity_id": "button.demo_hero_buy_a_health_potion"}) == (True, None)
+    assert data.controlled == [("button.press", "button.demo_hero_buy_a_health_potion")]
+    assert data.entity_value("button.demo_hero_buy_a_health_potion", None) == "unknown"
+
+
+def test_the_habits_script_lists_in_the_device_lines():
+    ok, text = DemoData().answer("script.demo_habits", {"op": "list"})
+    lines = text.split("\n")
+    assert ok and lines[0] == "L\t5" and len(lines) == 6
+    assert lines[1] == "H\twater\t1\t0\t6.2\t3\t0\td\tDrink water"
+    assert lines[3] == "H\tsnack\t1\t1\t-11.0\t1\t2\tw\tLate snack"
+    assert lines[5] == "H\tscroll\t0\t1\t-22.0\t0\t1\td\tDoomscrolling"
+
+
+def test_a_habit_score_counts_and_answers_with_the_hero():
+    data = DemoData()
+    ok, text = data.answer("script.demo_habits", {"op": "score", "id": "snack", "direction": "down"})
+    assert ok and text == "R\t1\t-0.5\t0\t\nS\t41.5\t50\t22.4\t45\t380\t520\t93.71\t12"
+    snack = data.habits[2]
+    assert (snack.count_up, snack.count_down, snack.value) == (1, 3, -11.5)
+    data.answer("script.demo_habits", {"op": "score", "id": "snack", "direction": "up"})
+    assert (snack.count_up, snack.count_down, snack.value) == (2, 3, -11.0)
+    assert data.answer("script.demo_habits", {"op": "score", "id": "water"})[1].startswith("R\t1\t0.5\t")
+    assert data.scored == [("snack", "down"), ("snack", "up"), ("water", "up")]
+    # A set answer goes once, and scores nothing.
+    data.next_score = "R\t0\t0\t0\t"
+    assert data.answer("script.demo_habits", {"op": "score", "id": "water", "direction": "up"})[1] == "R\t0\t0\t0\t"
+    assert data.habits[0].count_up == 4 and data.next_score is None
+    # A hero sensor HA lacks is -1.
+    del data.entities["sensor.demo_hero_level"]
+    assert data.answer("script.demo_habits", {"op": "score", "id": "x", "direction": "up"})[1].endswith("\t-1")
+
+
+def test_the_skills_script_lists_the_heros_class():
+    data = DemoData()
+    ok, text = data.answer("script.demo_skills", {"op": "list"})
+    assert ok and text.split("\n") == [
+        "C\thealer",
+        "K\theal\t15\t11\ts\t1\tHealing Light\t",
+        "K\tbrightness\t15\t12\ts\t1\tSearing Brightness\t",
+        "K\tprotect_aura\t30\t13\tp\t0\tProtective Aura\tNeeds level 13",
+        "K\theal_all\t25\t14\tp\t0\tBlessing\tNeeds level 14",
+    ]
+    # Enough level but not enough mana.
+    data.entities["sensor.demo_hero_level"]["state"] = "13"
+    data.entities["sensor.demo_hero_class"]["state"] = "warrior"
+    lines = data.answer("script.demo_skills", {"op": "list"})[1].split("\n")
+    assert lines[2] == "K\tdefensive_stance\t25\t12\ts\t0\tDefensive Stance\tNeeds 25 MP"
+    assert lines[3] == "K\tvalorous_presence\t20\t13\tp\t1\tValorous Presence\t"
+    # A class it does not know: no skills. A sensor HA lacks reads 0.
+    data.entities["sensor.demo_hero_class"]["state"] = "bard"
+    assert data.answer("script.demo_skills", {"op": "list"})[1] == "C\tbard"
+    del data.entities["sensor.demo_hero_level"]
+    data.entities["sensor.demo_hero_class"]["state"] = "rogue"
+    assert "\tNeeds level 11" in data.answer("script.demo_skills", {"op": "list"})[1]
+
+
+def test_the_skills_script_edges():
+    data = DemoData()
+    # Mana exactly the cost is enough.
+    data.entities["sensor.demo_hero_mana"]["state"] = "15"
+    assert "K\theal\t15\t11\ts\t1\tHealing Light\t" in data.answer("script.demo_skills", {"op": "list"})[1]
+    # A sensor HA lacks reads 0; no class sensor, no class.
+    assert data._hero("nothing") == 0
+    del data.entities["sensor.demo_hero_class"]
+    assert data.answer("script.demo_skills", {"op": "list"})[1] == "C\t"
+
+
+def test_a_cast_is_recorded():
+    data = DemoData()
+    assert data.answer("script.demo_skills", {"op": "cast", "id": "smash", "task": "snack"}) == (True, "R\t1")
+    assert data.answer("script.demo_skills", {"op": "cast", "id": "heal"}) == (True, "R\t1")
+    data.next_cast = "R\t0"
+    assert data.answer("script.demo_skills", {"op": "cast", "id": "heal", "task": ""})[1] == "R\t0"
+    assert data.next_cast is None
+    assert data.casts == [("smash", "snack"), ("heal", ""), ("heal", "")]
+
+
+def test_a_refused_habits_script_says_why():
+    data = DemoData(failing={"script.demo_habits"})
+    assert data.reply("script.demo_habits", {"op": "list"}) == (False, None)
+    assert data.error == "demo: refused"
+
+
 @pytest.mark.parametrize(
     ("action", "entity", "values"),
     [

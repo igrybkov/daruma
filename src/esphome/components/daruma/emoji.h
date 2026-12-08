@@ -17,9 +17,10 @@ static constexpr int NO_EMOJI = -1;  // pragma: no mutate (any negative value me
 
 // One emoji picture. Pixels go row by row. `colors` 0 means a mask, drawn
 // in the text's color. Otherwise the data starts with `colors` RGB565
-// values, then a 4-bit palette index per pixel. Then comes the alpha plane:
-// EmojiSet::alpha_bits per pixel, 0 clear, all ones solid, values between
-// blend with the background.
+// values. Then comes the alpha plane: EmojiSet::alpha_bits per pixel, 0
+// clear, all ones solid, values between blend with the background. Then,
+// unless it is a mask, a 4-bit palette index for each pixel that is not
+// clear.
 struct EmojiGlyph {
   uint8_t width;
   uint8_t height;
@@ -201,22 +202,23 @@ std::vector<TextPiece> split_text(const std::string &text, const EmojiSet *set, 
 // not clear. alpha runs from 1 to max (solid). rgb565 is -1 for a mask.
 template<typename Pixel> void emoji_pixels(const EmojiSet &set, const EmojiGlyph &g, Pixel pixel) {
   const uint8_t *palette = set.data + g.data;
-  const uint8_t *index = palette + g.colors * 2;
+  const uint8_t *alpha = palette + g.colors * 2;
   const size_t count = (size_t) g.width * g.height;
-  const bool masked = g.colors == 0;
-  const uint8_t *alpha = index + (masked ? 0 : (count + 1) / 2);
   const int bits = set.alpha_bits;
+  const uint8_t *index = alpha + (count * bits + 7) / 8;
   const int max = (1 << bits) - 1;
+  size_t shown = 0;
   for (size_t p = 0; p != count; p++) {
     const size_t bit = p * bits;
     const int a = (alpha[bit >> 3] >> (8 - bits - (bit & 7))) & max;
     if (a == 0)
       continue;
     int color = -1;
-    if (!masked) {
-      const int i = (index[p >> 1] >> ((p & 1) == 0 ? 4 : 0)) & 0xF;
+    if (g.colors != 0) {
+      const int i = (index[shown >> 1] >> ((shown & 1) == 0 ? 4 : 0)) & 0xF;
       color = palette[i * 2] << 8 | palette[i * 2 + 1];
     }
+    shown++;
     pixel((int) (p % g.width), (int) (p / g.width), color, a, max);
   }
 }

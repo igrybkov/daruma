@@ -124,7 +124,7 @@ class Encode(unittest.TestCase):
     def test_a_clear_picture_has_one_color_and_no_pixels(self):
         g = eb.encode(Image.new("RGBA", (3, 1), (0, 0, 0, 0)), 1)
         self.assertEqual(g.colors, 1)
-        self.assertEqual(g.data, [0, 0, 0, 0, 0])
+        self.assertEqual(g.data, [0, 0, 0])
 
     def test_soft_edges_keep_four_levels(self):
         img = Image.new("RGBA", (4, 1), (255, 255, 255, 0))
@@ -132,17 +132,18 @@ class Encode(unittest.TestCase):
             img.putpixel((x, 0), (255, 255, 255, a))
         self.assertEqual(eb.encode(img, 2, mask=True).data, [0b00011011])
 
-    def test_colors_come_first_then_indices_then_alpha(self):
-        img = Image.new("RGBA", (2, 1))
+    def test_colors_then_alpha_then_indices_of_shown_pixels(self):
+        img = Image.new("RGBA", (3, 1), (0, 0, 0, 0))
         img.putpixel((0, 0), (255, 0, 0, 255))
-        img.putpixel((1, 0), (0, 0, 255, 255))
+        img.putpixel((2, 0), (0, 0, 255, 255))
         g = eb.encode(img, 1)
         self.assertEqual(g.colors, 2)
         palette = [g.data[0] << 8 | g.data[1], g.data[2] << 8 | g.data[3]]
         self.assertEqual(sorted(palette), [0x001F, 0xF800])
+        self.assertEqual(g.data[4], 0b10100000)
+        # The clear middle pixel has no index.
         red = palette.index(0xF800)
-        self.assertEqual(g.data[4], red << 4 | (1 - red))
-        self.assertEqual(g.data[5], 0b11000000)
+        self.assertEqual(g.data[5:], [red << 4 | (1 - red)])
 
     def test_each_pixel_takes_its_nearest_color_without_dithering(self):
         img = Image.new("RGBA", (8, 8))
@@ -151,7 +152,7 @@ class Encode(unittest.TestCase):
                 img.putpixel((x, y), (x * 32, y * 32, (x * y * 4) % 256, 255))
         g = eb.encode(img, 1)
         palette = [g.data[i] << 8 | g.data[i + 1] for i in range(0, g.colors * 2, 2)]
-        packed = g.data[g.colors * 2 : g.colors * 2 + 32]
+        packed = g.data[g.colors * 2 + 8 : g.colors * 2 + 8 + 32]  # After 64 bits of alpha.
         got = [palette[n] for b in packed for n in (b >> 4, b & 0xF)]
         rgb = img.convert("RGB")
         strip = Image.new("RGB", (64, 1))

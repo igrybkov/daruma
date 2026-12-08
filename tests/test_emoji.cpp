@@ -184,9 +184,10 @@ static std::vector<Px> pixels_of(const EmojiSet &set, const EmojiGlyph &g) {
 }
 
 static void test_pixels() {
-  // A one-byte glyph first, then 2x2 with two colors: red, blue / blue,
-  // red, and alpha 3, 0, 1, 3.
-  static const uint8_t DATA[] = {0x55, 0xF8, 0x00, 0x00, 0x1F, 0x01, 0x10, 0xC7};
+  // A one-byte glyph first, then 2x2 with two colors: red, clear / blue,
+  // blue, and alpha 3, 0, 1, 3. The clear pixel has no index, so the third
+  // index, in the second byte, is the last pixel's.
+  static const uint8_t DATA[] = {0x55, 0xF8, 0x00, 0x00, 0x1F, 0xC7, 0x01, 0x10};
   static const EmojiGlyph G[] = {{1, 1, 0, 0}, {2, 2, 2, 1}};
   const EmojiSet set{KEYS, KEY_AT, G, 2, DATA, 2, 1, 2};
   const std::vector<Px> got = pixels_of(set, G[1]);
@@ -194,19 +195,30 @@ static void test_pixels() {
   if (got.size() == 3) {
     CHECK(got[0].x == 0 && got[0].y == 0 && got[0].color == 0xF800 && got[0].alpha == 3 && got[0].max == 3);
     CHECK(got[1].x == 0 && got[1].y == 1 && got[1].color == 0x001F && got[1].alpha == 1);
-    CHECK(got[2].x == 1 && got[2].y == 1 && got[2].color == 0xF800 && got[2].alpha == 3);
+    CHECK(got[2].x == 1 && got[2].y == 1 && got[2].color == 0x001F && got[2].alpha == 3);
   }
 }
 
 static void test_one_color() {
-  // 1x2, one color, both solid: the index byte sits between palette and alpha.
-  static const uint8_t DATA[] = {0x07, 0xE0, 0x00, 0xF0};
+  // 1x2, one color, both solid: the index byte comes after the alpha.
+  static const uint8_t DATA[] = {0x07, 0xE0, 0xF0, 0x00};
   static const EmojiGlyph G[] = {{1, 2, 1, 0}};
   const EmojiSet set{KEYS, KEY_AT, G, 1, DATA, 2, 1, 2};
   const std::vector<Px> got = pixels_of(set, G[0]);
   CHECK(got.size() == 2);
   if (got.size() == 2)
     CHECK(got[0].color == 0x07E0 && got[1].color == 0x07E0 && got[1].y == 1);
+}
+
+static void test_index_after_one_bit_of_alpha() {
+  // 1x1, sharp: one bit of alpha still takes a whole byte before the index.
+  static const uint8_t DATA[] = {0x07, 0xE0, 0x80, 0x00};
+  static const EmojiGlyph G[] = {{1, 1, 1, 0}};
+  const EmojiSet set{KEYS, KEY_AT, G, 1, DATA, 1, 1, 1};
+  const std::vector<Px> got = pixels_of(set, G[0]);
+  CHECK(got.size() == 1);
+  if (got.size() == 1)
+    CHECK(got[0].color == 0x07E0 && got[0].alpha == 1 && got[0].max == 1);
 }
 
 static void test_mask_pixels() {
@@ -243,7 +255,7 @@ static std::vector<Px> shrunk_of(const EmojiSet &set, const EmojiGlyph &g, int t
 
 static void test_shrink_averages_colors() {
   // 2x2 red, blue / blue, red, all solid, to one pixel: half of each.
-  static const uint8_t DATA[] = {0xF8, 0x00, 0x00, 0x1F, 0x01, 0x10, 0xFF};
+  static const uint8_t DATA[] = {0xF8, 0x00, 0x00, 0x1F, 0xFF, 0x01, 0x10};
   static const EmojiGlyph G[] = {{2, 2, 2, 0}};
   const EmojiSet set{KEYS, KEY_AT, G, 1, DATA, 2, 1, 2};
   const std::vector<Px> got = shrunk_of(set, G[0], 1, 1);
@@ -256,7 +268,7 @@ static void test_shrink_averages_colors() {
 static void test_shrink_weighs_color_by_alpha() {
   // Solid green beside a clear pixel: green, half covered. Green is the
   // middle bits of RGB565.
-  static const uint8_t DATA[] = {0x07, 0xE0, 0x00, 0xC0};
+  static const uint8_t DATA[] = {0x07, 0xE0, 0xC0, 0x00};
   static const EmojiGlyph G[] = {{2, 1, 1, 0}};
   const EmojiSet set{KEYS, KEY_AT, G, 1, DATA, 2, 1, 2};
   const std::vector<Px> got = shrunk_of(set, G[0], 1, 1);
@@ -296,7 +308,7 @@ static void test_shrink_covers_parts_of_rows() {
 static void test_shrink_a_faint_pixel_keeps_its_color() {
   // Faint blue (alpha 1 of 3) beside a clear pixel, to one pixel: pure
   // blue, so the sums start at nothing.
-  static const uint8_t DATA[] = {0x00, 0x1F, 0x00, 0x40};
+  static const uint8_t DATA[] = {0x00, 0x1F, 0x40, 0x00};
   static const EmojiGlyph G[] = {{2, 1, 1, 0}};
   const EmojiSet set{KEYS, KEY_AT, G, 1, DATA, 2, 1, 2};
   const std::vector<Px> got = shrunk_of(set, G[0], 1, 1);
@@ -331,6 +343,7 @@ int main() {
   test_broken_utf8();
   test_pixels();
   test_one_color();
+  test_index_after_one_bit_of_alpha();
   test_mask_pixels();
   test_scaled();
   test_shrink_averages_colors();

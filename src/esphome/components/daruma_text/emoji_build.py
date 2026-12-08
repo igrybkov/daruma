@@ -124,7 +124,7 @@ def _palette_of(img: Image.Image, levels: list[int]) -> tuple[list[int], list[in
     pixels = list(rgb.get_flattened_data())
     visible = [pixels[i] for i, a in enumerate(levels) if a]
     if not visible:
-        return [0], [0] * (img.width * img.height)
+        return [0], []  # No pixel shows, so none takes an index.
     strip = Image.new("RGB", (len(visible), 1))  # pragma: no mutate (more rows are black, and no pixel maps to them)
     strip.putdata(visible)
     pal_img = strip.quantize(MAX_COLORS)  # Median cut, for RGB.
@@ -155,8 +155,10 @@ def encode(img: Image.Image, bits: int, mask: bool = False) -> Glyph:
         colors = len(palette)
         for c in palette:
             data += [c >> 8, c & 0xFF]
-        data += _pack_bits(index, 4)
     data += _pack_bits(levels, bits)
+    if not mask:
+        # Clear pixels take no color, so only the shown ones have an index.
+        data += _pack_bits([index[p] for p, a in enumerate(levels) if a], 4)
     return Glyph(img.width, img.height, colors, data)
 
 

@@ -10,7 +10,8 @@
 # (src/esphome/components/daruma/layout.h), so any screen size works.
 #
 # The board package sets the font sizes: font_size_text, font_size_small,
-# font_size_badge, font_size_icon, font_size_timer and font_size_title.
+# font_size_badge, font_size_icon, font_size_timer, font_size_title and
+# font_size_emoji.
 #
 # Plug-in points on the hub (see src/esphome/components/daruma/hub.h), for a
 # module's `setup:` lambda (`hub` is the hub):
@@ -63,6 +64,18 @@ substitutions:
   # on this small screen.
   font_family: Manrope
 
+  # Emoji in text from HA, such as task and habit titles. none drops them.
+  # noto_mono draws Noto Emoji in the text's color. noto_color and twemoji
+  # draw them in color, joined emoji and flags too. Flash: about 150 KB
+  # for noto_mono, 350 to 600 KB for a color style, per emoji size.
+  emoji: none
+  # sharp or soft. Soft edges blend into the background; they cost about
+  # 40 percent more flash.
+  emoji_edges: sharp
+  # The one skin tone every emoji that takes one is drawn in: none (the
+  # default yellow), light, medium_light, medium, medium_dark or dark.
+  emoji_skin_tone: none
+
   # Unit of the "Outside temperature" number that HA sets: °F or °C.
   temperature_unit: "°F"
 
@@ -98,7 +111,7 @@ external_components:
   - source:
       type: local
       path: ../src/esphome/components
-    components: [daruma, daruma_eyes, daruma_images, daruma_sprites, daruma_menu, daruma_sounds]
+    components: [daruma, daruma_eyes, daruma_images, daruma_sprites, daruma_menu, daruma_sounds, daruma_text]
 
 api:
   # Lets C++ add an action: play_random_event, in a build with random events.
@@ -145,7 +158,7 @@ font:
       type: gfonts
       family: ${font_family}
       weight: 700
-    id: font_small
+    id: font_small_glyphs
     # Manrope lacks combining accents and U+02BC (bubbles swap in U+2019).
     ignore_missing_glyphs: true
     size: ${font_size_text}
@@ -164,6 +177,16 @@ font:
     size: ${font_size_badge}
     bpp: 4
     glyphs: "0123456789-°"
+
+# The text font apps print with: font_small_glyphs plus emoji.
+daruma_text:
+  emoji: ${emoji}
+  edges: ${emoji_edges}
+  skin_tone: ${emoji_skin_tone}
+  fonts:
+    - id: font_small
+      font: font_small_glyphs
+      emoji_size: ${font_size_emoji}
 
 color:
   - id: listening_color

@@ -13,6 +13,7 @@ see [architecture/](architecture/README.md).
 - [Sounds](#sounds)
 - [Random events: quirks now and then](#random-events-quirks-now-and-then)
 - [Themes and words](#themes-and-words)
+- [Emoji](#emoji)
 - [Apps](#apps)
 - [Menus](#menus)
 - [Buttons and gestures: bindings](#buttons-and-gestures-bindings)
@@ -562,6 +563,60 @@ daruma:
 Lowest first: the module's default, the persona's `theme:`, the device's
 `theme:`, the device's `themes: <persona id>`. An unknown key fails the
 build.
+
+## Emoji
+
+Titles and messages from Home Assistant often hold emoji. Every text the
+device prints goes through one text font (`daruma_text:`, set up in
+`core.yaml`). It draws what the font has and leaves out the rest. Which
+emoji it draws is up to you, per device. Set it in the device file:
+
+```yaml
+substitutions:
+  emoji: noto_color        # none, noto_mono, noto_color or twemoji
+  emoji_edges: soft        # sharp or soft
+  emoji_skin_tone: none    # none (yellow), light, medium_light, medium,
+                           # medium_dark or dark
+```
+
+| `emoji` | Looks | Flash, about |
+|---|---|---|
+| `none` (default) | no emoji | 0 |
+| `noto_mono` | Noto Emoji, in the text's color; joined emoji show their parts | 220 KB |
+| `noto_color` | Noto Color Emoji | 780 to 900 KB |
+| `twemoji` | Twemoji | 780 to 900 KB |
+
+The color styles draw joined emoji (👨‍💻), flags and keycaps as one
+picture. Soft edges blend into the background and cost about 15 percent
+more than sharp ones. The flash numbers hold two sets: one for app text
+and one for the menu's small text. A font gets its own set for each emoji
+size, so fonts of one size share theirs.
+
+Skin tones: every emoji that takes one is stored once, in `emoji_skin_tone`.
+A tone in the text picks nothing, so 👋🏿 and 👋🏻 both draw in yours.
+
+For a small build, list the emoji you want. A listed emoji the style
+lacks fails the build:
+
+```yaml
+daruma_text:
+  glyphs: ["🍅", "✅", "❤️"]
+```
+
+Each style's pictures are pinned to a release. `version` picks another
+one: for `noto_color` and `twemoji` the npm version of
+`emoji-datasource-google` or `emoji-datasource-twitter`, for `noto_mono` a
+commit of `github.com/google/fonts`.
+
+```yaml
+daruma_text:
+  version: 16.0.0
+```
+
+The first build downloads the pictures and keeps them in
+`.esphome/daruma_emoji`, so later builds work offline. Twemoji is
+CC-BY 4.0: credit "Twitter, Inc and other contributors" where you show
+the device. Noto Color Emoji is Apache 2.0, and Noto Emoji is OFL.
 
 ## Apps
 

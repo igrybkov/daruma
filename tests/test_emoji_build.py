@@ -1,0 +1,149 @@
+"""Host tests of the emoji build (daruma_text/emoji_build.py): which picture
+each emoji gets, and the bytes daruma/emoji.h reads.
+
+uv run pytest tests/test_emoji_build.py
+"""
+
+import unittest
+
+import esphome_components  # noqa: F401
+from esphome.components.daruma_text import emoji_build as eb
+from PIL import Image
+
+WAVE = 0x1F44B
+LIGHT, MEDIUM = 0x1F3FB, 0x1F3FD
+MAN, LAPTOP, ZWJ = 0x1F468, 0x1F4BB, 0x200D
+
+
+def square(color=(255, 0, 0, 255), size=8):
+    return Image.new("RGBA", (size, size), color)
+
+
+class Keys(unittest.TestCase):
+    def test_keys_drop_selectors_and_tones(self):
+        self.assertEqual(eb.key_of([0x2764, 0xFE0F]), (0x2764,))
+        self.assertEqual(eb.key_of([MAN, MEDIUM, ZWJ, LAPTOP]), (MAN, ZWJ, LAPTOP))
+        self.assertEqual(eb.key_of([LIGHT]), ())
+
+
+class Pick(unittest.TestCase):
+    SOURCES = {
+        (WAVE,): "plain",
+        (WAVE, LIGHT): "light",
+        (WAVE, MEDIUM): "medium",
+        (MAN, LIGHT, ZWJ, LAPTOP): "coder light",
+        (MAN, ZWJ, LAPTOP): "coder",
+        (MAN, LIGHT, ZWJ, MAN, MEDIUM): "mixed",
+        (LIGHT,): "tone alone",
+    }
+
+    def test_no_tone_takes_the_plain_one(self):
+        got = eb.pick(self.SOURCES, None)
+        self.assertEqual(got[(WAVE,)], "plain")
+        self.assertEqual(got[(MAN, ZWJ, LAPTOP)], "coder")
+
+    def test_a_tone_takes_its_own_look(self):
+        got = eb.pick(self.SOURCES, LIGHT)
+        self.assertEqual(got[(WAVE,)], "light")
+        self.assertEqual(got[(MAN, ZWJ, LAPTOP)], "coder light")
+
+    def test_a_tone_the_set_lacks_falls_back_to_plain(self):
+        got = eb.pick(self.SOURCES, 0x1F3FF)
+        self.assertEqual(got[(WAVE,)], "plain")
+
+    def test_mixed_tones_and_lone_tones_are_left_out(self):
+        for tone in (None, LIGHT):
+            got = eb.pick(self.SOURCES, tone)
+            self.assertNotIn((MAN, ZWJ, MAN), got)
+            self.assertNotIn((), got)
+
+
+class Fit(unittest.TestCase):
+    def test_scaled_to_the_size(self):
+        self.assertEqual(eb.fit(square(size=72), 18).size, (18, 18))
+
+    def test_a_wide_picture_is_centered_up_and_down(self):
+        img = eb.fit(Image.new("RGBA", (36, 18), (0, 0, 255, 255)), 18)
+        self.assertEqual(img.size, (18, 18))
+        self.assertEqual(img.getpixel((5, 0))[3], 0)
+        self.assertEqual(img.getpixel((5, 9))[3], 255)
+
+    def test_empty_columns_are_cut(self):
+        img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+        img.paste(square(size=4), (6, 6))
+        self.assertEqual(eb.fit(img, 16).size, (4, 16))
+
+
+class Encode(unittest.TestCase):
+    def test_a_mask_holds_only_alpha(self):
+        img = Image.new("RGBA", (3, 1), (255, 255, 255, 0))
+        img.putpixel((0, 0), (255, 255, 255, 255))
+        img.putpixel((2, 0), (255, 255, 255, 200))
+        g = eb.encode(img, 1, mask=True)
+        self.assertEqual((g.width, g.height, g.colors), (3, 1, 0))
+        self.assertEqual(g.data, [0b10100000])
+
+    def test_soft_edges_keep_four_levels(self):
+        img = Image.new("RGBA", (4, 1), (255, 255, 255, 0))
+        for x, a in enumerate((0, 85, 170, 255)):
+            img.putpixel((x, 0), (255, 255, 255, a))
+        self.assertEqual(eb.encode(img, 2, mask=True).data, [0b00011011])
+
+    def test_colors_come_first_then_indices_then_alpha(self):
+        img = Image.new("RGBA", (2, 1))
+        img.putpixel((0, 0), (255, 0, 0, 255))
+        img.putpixel((1, 0), (0, 0, 255, 255))
+        g = eb.encode(img, 1)
+        self.assertEqual(g.colors, 2)
+        palette = [g.data[0] << 8 | g.data[1], g.data[2] << 8 | g.data[3]]
+        self.assertEqual(sorted(palette), [0x001F, 0xF800])
+        red = palette.index(0xF800)
+        self.assertEqual(g.data[4], red << 4 | (1 - red))
+        self.assertEqual(g.data[5], 0b11000000)
+
+    def test_at_most_sixteen_colors(self):
+        img = Image.new("RGBA", (40, 1))
+        for x in range(40):
+            img.putpixel((x, 0), (x * 6, 255 - x * 6, x * 3, 255))
+        self.assertLessEqual(eb.encode(img, 1).colors, eb.MAX_COLORS)
+
+
+class Pack(unittest.TestCase):
+    def test_sorted_by_key_with_offsets(self):
+        glyphs = {
+            (0x1F4BB,): eb.Glyph(1, 1, 0, [1]),
+            (MAN, ZWJ, LAPTOP): eb.Glyph(2, 1, 0, [2, 3]),
+            (MAN,): eb.Glyph(1, 1, 0, [4]),
+        }
+        p = eb.pack(glyphs)
+        self.assertEqual(p.keys, [MAN, MAN, ZWJ, LAPTOP, 0x1F4BB])
+        self.assertEqual(p.key_at, [0, 1, 4, 5])
+        self.assertEqual(p.glyphs, [(1, 1, 0, 0), (2, 1, 0, 1), (1, 1, 0, 3)])
+        self.assertEqual(p.data, [4, 2, 3, 1])
+        self.assertEqual(p.max_len, 3)
+
+
+class Build(unittest.TestCase):
+    SOURCES = {
+        (0x1F345,): square,
+        (0x2764, 0xFE0F): square,
+        (WAVE,): square,
+        (WAVE, MEDIUM): lambda: square((0, 255, 0, 255)),
+    }
+
+    def test_every_emoji(self):
+        p = eb.build(self.SOURCES, 8, "sharp", "none")
+        self.assertEqual(len(p.glyphs), 3)
+        self.assertEqual(p.keys, [0x2764, 0x1F345, WAVE])
+
+    def test_only_the_listed_ones(self):
+        p = eb.build(self.SOURCES, 8, "sharp", "none", only={(0x1F345,)})
+        self.assertEqual(p.keys, [0x1F345])
+
+    def test_the_tone_picks_the_picture(self):
+        p = eb.build(self.SOURCES, 8, "sharp", "medium", only={(WAVE,)})
+        self.assertEqual(p.data[:2], [0x07, 0xE0])  # Green in RGB565.
+
+
+if __name__ == "__main__":
+    unittest.main()

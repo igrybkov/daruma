@@ -4,6 +4,7 @@
 
 #include "draw.h"
 #include "esphome/components/font/font.h"
+#include "text_font.h"
 
 namespace Daruma {
 namespace Utilities {
@@ -145,14 +146,18 @@ uint32_t next_code_point(const std::string &text, size_t *i) {
 }
 
 bool has_glyph(esphome::display::BaseFont *font, uint32_t code_point) {
-  return font == nullptr || static_cast<esphome::font::Font *>(font)->find_glyph(code_point) != nullptr;
+  if (font == nullptr)
+    return true;
+  if (TextFont *text_font = TextFont::of(font))
+    return text_font->can_draw(code_point);
+  return static_cast<esphome::font::Font *>(font)->find_glyph(code_point) != nullptr;
 }
 
-std::string drawable_text(esphome::display::BaseFont *font, const std::string &text, size_t max_bytes) {
-  std::string out;
-  out.reserve(std::min(text.size(), max_bytes));
-  size_t i = 0;
-  while (i < text.size()) {
+// Appends text[begin, end) to out as drawable_text() describes.
+static void append_drawable(std::string &out, esphome::display::BaseFont *font, const std::string &text, size_t begin,
+                            size_t end, size_t max_bytes) {
+  size_t i = begin;
+  while (i < end) {
     const size_t start = i;
     uint32_t cp = next_code_point(text, &i);
     if (cp == 0)
@@ -167,8 +172,33 @@ std::string drawable_text(esphome::display::BaseFont *font, const std::string &t
     if (!has_glyph(font, cp))
       continue;
     if (out.size() + (i - start) > max_bytes)
-      break;
+      return;
     out.append(text, start, i - start);
+  }
+}
+
+std::string drawable_text(esphome::display::BaseFont *font, const std::string &text, size_t max_bytes) {
+  std::string out;
+  out.reserve(std::min(text.size(), max_bytes));
+  TextFont *text_font = TextFont::of(font);
+  if (text_font == nullptr) {
+    append_drawable(out, font, text, 0, text.size(), max_bytes);
+  } else {
+    // Control characters become spaces first, so the split sees the words.
+    std::string plain = text;
+    for (char &c : plain) {
+      if ((uint8_t) c < 0x20 || c == 0x7F)
+        c = ' ';
+    }
+    for (const TextPiece &p : text_font->split(plain)) {
+      if (p.emoji < 0) {
+        append_drawable(out, font, plain, p.begin, p.end, max_bytes);
+      } else if (out.size() + (p.end - p.begin) <= max_bytes) {
+        out.append(plain, p.begin, p.end - p.begin);
+      } else {
+        break;
+      }
+    }
   }
   while (!out.empty() && out.back() == ' ')
     out.pop_back();
@@ -181,6 +211,27 @@ int text_width(esphome::display::Display &display, esphome::display::BaseFont *f
   return width;
 }
 
+// Byte offsets where text may be cut: where a code point starts, but never
+// inside an emoji sequence.
+static std::vector<size_t> cut_points(esphome::display::BaseFont *font, const std::string &text) {
+  std::vector<size_t> cuts;
+  TextFont *text_font = TextFont::of(font);
+  std::vector<TextPiece> pieces;
+  if (text_font != nullptr)
+    pieces = text_font->split(text);
+  size_t piece = 0;
+  for (size_t i = 1; i < text.size(); i++) {
+    if (((uint8_t) text[i] & 0xC0) == 0x80)
+      continue;
+    while (piece < pieces.size() && pieces[piece].end <= i)
+      piece++;
+    const bool inside = piece < pieces.size() && pieces[piece].emoji >= 0 && pieces[piece].begin < i;
+    if (!inside)
+      cuts.push_back(i);
+  }
+  return cuts;
+}
+
 std::string fit_text(esphome::display::Display &display, esphome::display::BaseFont *font, const std::string &text,
                      int max_width) {
   if (max_width <= 0)
@@ -188,12 +239,7 @@ std::string fit_text(esphome::display::Display &display, esphome::display::BaseF
   if (text_width(display, font, text) <= max_width)
     return text;
   const std::string dots = has_glyph(font, 0x2026) ? "\u2026" : "...";
-  // Byte offsets where a code point starts, so a cut never splits one.
-  std::vector<size_t> cuts;
-  for (size_t i = 1; i < text.size(); i++) {
-    if (((uint8_t) text[i] & 0xC0) != 0x80)
-      cuts.push_back(i);
-  }
+  const std::vector<size_t> cuts = cut_points(font, text);
   auto head = [&](int k) {
     std::string out = text.substr(0, cuts[k]);
     while (!out.empty() && out.back() == ' ')

@@ -14,9 +14,10 @@ import esphome.config_validation as cv
 from esphome.components import font
 from esphome.components.daruma import CONF_DARUMA_ID, Hub, daruma_ns
 from esphome.components.daruma.registry import ModuleSpec
+from esphome.components.daruma_text import TextFont
 from esphome.const import CONF_ID, CONF_TIMEOUT
 
-DEPENDENCIES = ["daruma", "font"]
+DEPENDENCIES = ["daruma", "daruma_text", "font"]
 
 CONF_TEXT_FONT = "text_font"
 CONF_SMALL_FONT = "small_font"
@@ -36,8 +37,8 @@ CONFIG_SCHEMA = cv.Schema(
     {
         cv.GenerateID(): cv.declare_id(MenuController),
         cv.GenerateID(CONF_DARUMA_ID): cv.use_id(Hub),
-        cv.Required(CONF_TEXT_FONT): cv.use_id(font.Font),
-        cv.Required(CONF_SMALL_FONT): cv.use_id(font.Font),
+        cv.Required(CONF_TEXT_FONT): cv.use_id(TextFont),
+        cv.Required(CONF_SMALL_FONT): cv.use_id(TextFont),
         cv.Required(CONF_ICON_FONT): cv.use_id(font.Font),
         # The dock closes after this long without a touch; the board and apps after app_timeout.
         cv.Optional(CONF_TIMEOUT, default="10s"): cv.positive_time_period_milliseconds,

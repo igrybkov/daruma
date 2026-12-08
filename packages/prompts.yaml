@@ -81,7 +81,7 @@ font:
       type: gfonts
       family: ${font_family}
       weight: 800
-    id: font_prompt_title
+    id: font_prompt_title_glyphs
     ignore_missing_glyphs: true
     size: ${font_size_title}
     bpp: 4
@@ -173,3 +173,10 @@ api:
               root["choice"] = reply.choice;
               root["index"] = reply.index;
               root["reason"] = reply.reason;
+
+daruma_text:
+  fonts:
+    - id: font_prompt_title
+      font: font_prompt_title_glyphs
+      # The emoji of the text font, so the two share one set.
+      emoji_size: ${font_size_emoji}

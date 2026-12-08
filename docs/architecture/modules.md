@@ -42,6 +42,13 @@ How a module plugs into the core: what it declares, what it may add, and how an 
   tile.
 - The text helpers that Calendar and Tasks shared (`fit_text`,
   `drawable_text`, `text_width`) now live in `src/esphome/components/daruma/text.h`.
+- **Text fonts.** The fonts apps print with (`font_small`,
+  `font_menu_small`, `font_prompt_title`) are `TextFont`s
+  (`src/esphome/components/daruma/text_font.h`, set up by `daruma_text:`). Each wraps an ESPHome
+  font, draws emoji from its set
+  (`src/esphome/components/daruma/emoji.h`) and drops what it
+  can't draw. So an app passes HA text to `print` as it is. The text
+  helpers treat an emoji sequence as one character.
 - **Copies of an app.** `app_tasks.yaml` and `app_calendar.yaml` take
   `!include` vars (`app_id`, `app_name`, and `source`/`entity` or
   `calendars`), with defaults in the package's top-level `defaults:`

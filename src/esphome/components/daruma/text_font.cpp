@@ -1,0 +1,101 @@
+#include "text_font.h"
+
+#include <algorithm>
+
+#include "sprite.h"
+
+namespace Daruma {
+
+using esphome::Color;
+using esphome::display::BaseFont;
+using esphome::display::Display;
+
+// Space on each side of an emoji, in pixels.
+static const int EMOJI_GAP = 1;
+
+static std::vector<TextFont *> &registry() {
+  static std::vector<TextFont *> fonts;
+  return fonts;
+}
+
+TextFont::TextFont(esphome::font::Font *base, const EmojiSet *emoji) : base_(base), emoji_(emoji) {
+  registry().push_back(this);
+}
+
+TextFont *TextFont::of(BaseFont *font) {
+  for (TextFont *f : registry()) {
+    if (f == font)
+      return f;
+  }
+  return nullptr;
+}
+
+std::vector<TextPiece> TextFont::split(const std::string &text) const {
+  return split_text(text, this->emoji_, [this](uint32_t cp) { return this->can_draw(cp); });
+}
+
+int TextFont::run_advance_(const std::string &run, int *x_offset) {
+  int width, baseline, height;
+  this->base_->measure(run.c_str(), &width, x_offset, &baseline, &height);
+  return *x_offset + width;
+}
+
+int TextFont::emoji_top_(int y, const EmojiGlyph &g) const {
+  // Centered on the middle of the capitals.
+  const int middle = y + this->base_->get_baseline() - this->base_->get_capheight() / 2;
+  return middle - g.height / 2;
+}
+
+void TextFont::measure(const char *text, int *width, int *x_offset, int *baseline, int *height) {
+  const std::string s(text);
+  int pen = 0;
+  int first = 0;
+  bool started = false;
+  for (const TextPiece &p : this->split(s)) {
+    int offset = 0;
+    int advance;
+    if (p.emoji < 0)
+      advance = this->run_advance_(s.substr(p.begin, p.end - p.begin), &offset);
+    else
+      advance = this->emoji_->glyphs[p.emoji].width + 2 * EMOJI_GAP;
+    if (!started)
+      first = offset;
+    started = true;
+    pen += advance;
+  }
+  *x_offset = first;
+  *width = pen - first;
+  *baseline = this->base_->get_baseline();
+  *height = this->base_->get_height();
+}
+
+void TextFont::print(int x, int y, Display *display, Color color, const char *text, Color background) {
+  const std::string s(text);
+  int pen = x;
+  for (const TextPiece &p : this->split(s)) {
+    if (p.emoji < 0) {
+      const std::string run = s.substr(p.begin, p.end - p.begin);
+      this->base_->print(pen, y, display, color, run.c_str(), background);
+      int offset;
+      pen += this->run_advance_(run, &offset);
+    } else {
+      const EmojiGlyph &g = this->emoji_->glyphs[p.emoji];
+      this->draw_emoji_(display, pen + EMOJI_GAP, this->emoji_top_(y, g), g, color, background);
+      pen += g.width + 2 * EMOJI_GAP;
+    }
+  }
+}
+
+static uint8_t mix(uint8_t from, uint8_t to, int a, int max) { return (uint8_t) (from + (to - from) * a / max); }
+
+void TextFont::draw_emoji_(Display *display, int x, int y, const EmojiGlyph &g, Color color, Color background) const {
+  emoji_pixels(*this->emoji_, g, [&](int px, int py, int rgb565, int a, int max) {
+    const Color c = rgb565 < 0 ? color : from_565((uint16_t) rgb565);
+    const Color out = a == max ? c
+                               : Color(mix(background.r, c.r, a, max), mix(background.g, c.g, a, max),
+                                       mix(background.b, c.b, a, max));
+    display->draw_pixel_at(x + px, y + py, out);
+  });
+}
+
+}  // namespace Daruma

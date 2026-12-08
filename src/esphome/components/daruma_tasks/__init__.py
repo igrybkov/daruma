@@ -11,12 +11,12 @@ than once. The reaction states are declared here, once for all copies.
 
 import esphome.codegen as cg
 import esphome.config_validation as cv
-from esphome.components import font
 from esphome.components.daruma import daruma_ns
 from esphome.components.daruma.registry import REACTION, ModuleSpec, State
+from esphome.components.daruma_text import TextFont
 from esphome.const import CONF_FONT, CONF_ID, CONF_TIMEOUT
 
-DEPENDENCIES = ["api", "daruma", "font"]
+DEPENDENCIES = ["api", "daruma", "daruma_text", "font"]
 AUTO_LOAD = ["json"]
 MULTI_CONF = True
 
@@ -35,7 +35,7 @@ CONFIG_SCHEMA = cv.Schema(
     {
         cv.GenerateID(): cv.declare_id(TaskList),
         # The font task titles are drawn in. Titles lose the glyphs it lacks.
-        cv.Required(CONF_FONT): cv.use_id(font.Font),
+        cv.Required(CONF_FONT): cv.use_id(TextFont),
         # How long to wait for HA before a fetch fails or a check-off is undone.
         cv.Optional(CONF_TIMEOUT, default="10s"): cv.positive_time_period_milliseconds,
     }

@@ -24,6 +24,7 @@ substitutions:
   font_size_icon: "30"
   font_size_timer: "22"
   font_size_title: "20"
+  font_size_emoji: "18"
   desktop_width: "320"
   desktop_height: "240"
   desktop_api_port: "6053"

@@ -15,6 +15,9 @@
 substitutions:
   name: daruma-desktop
   friendly_name: Daruma Desktop
+  # Color emoji with soft edges, so the screen tests draw them.
+  emoji: noto_color
+  emoji_edges: soft
 
 packages:
   board: !include ../packages/board_desktop.yaml

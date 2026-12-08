@@ -108,6 +108,26 @@ daruma_sprites:
 - **One-shot animations.** `play_once: [Paint]` plays an animation once
   and holds its last frame.
 
+### Change a shipped persona
+
+To change a persona that a Daruma package adds, use `!extend` with its
+id in your device file. Don't copy the package.
+
+```yaml
+daruma_sprites:
+  - id: !extend pixel_corgi
+    name: Biscuit
+    theme: { frame: "C46A2A" }
+```
+
+ESPHome merges the entry into the package's entry, key by key. Write only
+the keys you change. The rest stays as the package has it. The id is the
+`id:` at the top of the package's entry, such as `pixel_corgi`,
+`daruma_doll` or `habitica_avatar`.
+
+Without `!extend`, ESPHome reads the entry as a second persona with the
+same id, and the build fails.
+
 ### Pictures
 
 `daruma_images` shows a PNG per state, up to the screen size, centered.
@@ -274,7 +294,7 @@ images personas take `random_events:`. The eyes take none.
 
 ```yaml
 daruma_sprites:
-  - id: pixel_corgi
+  - id: !extend pixel_corgi   # in your device file; see "Change a shipped persona"
     random_events:
       lick_paw: { animation: LickPaw, frequency: 9 }
       sneeze: { animation: Sneeze, sound: sneeze, frequency: 8 }

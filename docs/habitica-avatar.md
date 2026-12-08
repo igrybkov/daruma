@@ -8,28 +8,41 @@ and ground fill the sides.
 
 As shipped, the persona shows a made-up fixture avatar. It is drawn in
 this repository, so the repository's pictures hold no Habitica art. To
-see your own avatar, add a private persona that reads your look.
+see your own avatar, change the persona's options in your device YAML.
+You don't need a private persona.
 
 ## Your own avatar
 
-Add a persona package to your private folder
-([private-packages.md](private-packages.md)). It uses the same module
-with options:
+Include the persona package as usual. Then add a `daruma_sprites` entry
+with `!extend` to your device YAML. It changes the options of the
+shipped persona, `habitica_avatar`, in place:
 
 ```yaml
+packages:
+  daruma:
+    url: https://github.com/igrybkov/daruma
+    ref: main
+    files:
+      # ... your other packages
+      - packages/persona_habitica.yaml
+
 daruma_sprites:
-  - id: my_habitica
-    name: My Habitica
+  - id: !extend habitica_avatar
     pixel_art:
-      module: daruma_personas.habitica
-      persona: habitica
       options:
         source: cdn
         user_id: !secret habitica_user_id
         token: !secret habitica_api_token
-    during:
-      focus: { Petted: PettedFocus, Startled: StartledFocus, Celebrate: CelebrateFocus }
 ```
+
+ESPHome merges the entry into the package, key by key
+([customize.md](customize.md#change-a-shipped-persona)). Write only the
+options you change. The rest stays as the package has it: the module,
+the "Avatar look" sensor, the focus animations and the theme. The
+persona keeps its name, "Habitica", in the Persona select.
+
+Don't copy the package into a private persona. The copy falls behind
+when Daruma changes the package.
 
 Put the user id and the API token in the secrets of the ESPHome builder.
 Habitica shows both in its settings.

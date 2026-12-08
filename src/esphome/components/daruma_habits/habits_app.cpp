@@ -97,7 +97,7 @@ void HabitsApp::refresh_idle() {
 void HabitsApp::on_open() {
   this->open_ = true;
   this->first_ = 0;
-  this->focus_.set_count((int) this->list_.habits().size());
+  this->focus_.set_count((int) this->list_.habits().size() + this->banner_slots_());
   this->focus_.reset();
   this->select_timer_.cancel();
   this->list_.refresh(esphome::millis());
@@ -105,8 +105,12 @@ void HabitsApp::on_open() {
 
 std::string HabitsApp::word_(const char *key) const { return this->hub_->theme().word(PREFIX + key); }
 
-// "+4 today": the daily habits' ups less downs.
+// "+4 today": the daily habits' ups less downs. The banner's words while
+// it shows: today's counts wait on it.
 std::string HabitsApp::status() {
+  const std::string banner = this->banner_.label();
+  if (!banner.empty())
+    return banner;
   const auto &habits = this->list_.habits();
   const bool daily = std::any_of(habits.begin(), habits.end(), [](const Habit &h) { return h.period == 'd'; });
   if (this->list_.state() != HabitList::State::READY || !daily)
@@ -123,22 +127,41 @@ void HabitsApp::score_(size_t index, bool up) {
 
 // SELECT on a habit with both sides waits for a second press.
 void HabitsApp::select_(uint32_t now) {
-  if (this->select_timer_.tick(now) == HabitSelect::SINGLE && this->focus_.valid())
-    this->score_((size_t) this->focus_.index(), true);
+  const int habit = this->focused_habit_();
+  if (this->select_timer_.tick(now) == HabitSelect::SINGLE && habit >= 0)
+    this->score_((size_t) habit, true);
+}
+
+int HabitsApp::focused_habit_() const {
+  return this->focus_.valid() ? this->focus_.index() - this->banner_slots_() : -1;
+}
+
+void HabitsApp::press_banner_() {
+  ESP_LOGI(TAG, "Banner: %s", this->banner_.label().c_str());
+  if (this->banner_.press)
+    this->banner_.press();
+  this->changed_();
 }
 
 void HabitsApp::move_focus_(bool forward) {
-  this->focus_.set_count((int) this->list_.habits().size());
+  this->focus_.set_count((int) this->list_.habits().size() + this->banner_slots_());
   if (forward) {
     this->focus_.next();
   } else {
     this->focus_.prev();
   }
-  this->first_ = this->focus_.keep_visible(this->first_, this->rows_);
+  // The banner stays put over the rows; a focused habit scrolls into view.
+  const int habit = this->focused_habit_();
+  if (habit >= 0)
+    this->first_ = std::max(std::min(this->first_, habit), habit - this->rows_ + 1);
   this->changed_();
 }
 
 bool HabitsApp::tap_(int x, int y) {
+  if (!this->banner_rect_.empty() && this->banner_rect_.contains(x, y)) {
+    this->press_banner_();
+    return true;
+  }
   for (const Target &t : this->targets_) {
     if (t.rect.contains(x, y)) {
       this->score_(t.index, t.up);
@@ -146,6 +169,24 @@ bool HabitsApp::tap_(int x, int y) {
     }
   }
   return false;
+}
+
+// SELECT: the banner when it has the focus, else the focused habit. One
+// side scores at once; both: one press up, two down.
+void HabitsApp::select_input_(int total) {
+  if (this->focus_.valid() && this->banner_slots_() > 0 && this->focus_.index() == 0) {
+    this->press_banner_();
+    return;
+  }
+  const int habit = this->focused_habit_();
+  if (habit < 0 || habit >= total)
+    return;
+  const Habit &h = this->list_.habits()[habit];
+  if (!(h.up && h.down)) {
+    this->score_((size_t) habit, h.up);
+  } else if (this->select_timer_.press(esphome::millis()) == HabitSelect::DOUBLE) {
+    this->score_((size_t) habit, false);
+  }
 }
 
 bool HabitsApp::input(Input input, int x, int y) {
@@ -164,18 +205,9 @@ bool HabitsApp::input(Input input, int x, int y) {
     case Input::PREV:
       this->move_focus_(input == Input::NEXT);
       return true;
-    case Input::SELECT: {
-      if (!this->focus_.valid() || this->focus_.index() >= total)
-        return true;
-      const Habit &h = this->list_.habits()[this->focus_.index()];
-      // One side: it scores at once. Both: one press up, two down.
-      if (!(h.up && h.down)) {
-        this->score_((size_t) this->focus_.index(), h.up);
-      } else if (this->select_timer_.press(esphome::millis()) == HabitSelect::DOUBLE) {
-        this->score_((size_t) this->focus_.index(), false);
-      }
+    case Input::SELECT:
+      this->select_input_(total);
       return true;
-    }
     default:
       return false;
   }
@@ -189,6 +221,7 @@ void HabitsApp::draw(AppView &v) {
     this->header_(v, Rect{v.x + v.px(12), top, v.w - v.px(24), v.px(18)});
     top += v.px(24);
   }
+  this->draw_banner_(v, top);
   const auto &habits = this->list_.habits();
   const HabitList::State state = this->list_.state();
   if (state != HabitList::State::READY || habits.empty()) {
@@ -207,15 +240,29 @@ void HabitsApp::draw(AppView &v) {
   this->rows_ = std::max(1, area.h / row_h);
   const int total = (int) habits.size();
   this->first_ = std::max(0, std::min(this->first_, total - this->rows_));
-  this->focus_.set_count(total);
+  this->focus_.set_count(total + this->banner_slots_());
   for (int k = 0; k < this->rows_ && this->first_ + k < total; k++) {
     const int index = this->first_ + k;
     const Rect r{area.x, area.y + k * row_h, area.w - (total > this->rows_ ? v.px(8) : 0), row_h - v.px(4)};
-    this->draw_row_(v, r, (size_t) index, v.focus && index == this->focus_.index());
+    this->draw_row_(v, r, (size_t) index, v.focus && index == this->focused_habit_());
   }
   if (total > this->rows_)
     this->draw_scroll_(v, area, total);
   this->draw_notice_(v);
+}
+
+// The banner across the top of the list, when it shows. Moves `top` under it.
+void HabitsApp::draw_banner_(AppView &v, int &top) {
+  this->banner_rect_ = Rect{};
+  const std::string label = this->banner_.label();
+  if (label.empty())
+    return;
+  const int pad = v.px(8);
+  const Rect r{v.x + pad, top, v.w - 2 * pad, v.px(BANNER_H)};
+  this->focus_.set_count((int) this->list_.habits().size() + 1);
+  draw_banner(v, r, label, v.focus && this->focus_.index() == 0);
+  this->banner_rect_ = Rect{r.x - v.x, r.y - v.y, r.w, r.h};
+  top += r.h + v.px(BANNER_GAP);
 }
 
 void HabitsApp::draw_message_(AppView &v, const std::string &text) {

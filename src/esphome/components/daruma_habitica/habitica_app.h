@@ -26,6 +26,9 @@
 #ifdef USE_DARUMA_HABITS
 #include "esphome/components/daruma_habits/habits_app.h"
 #endif
+#ifdef USE_DARUMA_TASKS
+#include "esphome/components/daruma_tasks/task_list.h"
+#endif
 
 namespace Daruma {
 
@@ -70,8 +73,15 @@ class HabiticaApp : public esphome::Component {
   // XP, MP) and the gold. Other apps draw it as a header.
   void draw_header(AppView &v, const Rect &row);
 #ifdef USE_DARUMA_HABITS
-  // The Habits app shows the stats row, and its replies come here.
+  // The Habits app shows the stats row and "Start my day", and its replies
+  // come here.
   void attach_habits(HabitsApp *habits);
+#endif
+#ifdef USE_DARUMA_TASKS
+  // The start of the Habitica to-do lists' entity ids: "todo.<user>_".
+  void set_task_lists(const std::string &prefix) { this->task_lists_ = prefix; }
+  // A Tasks copy shows "Start my day" while its to-do list is Habitica's.
+  void attach_list(TaskList *list);
 #endif
   const HabiticaStats &stats() const { return this->model_.stats(); }
 
@@ -116,6 +126,10 @@ class HabiticaApp : public esphome::Component {
   void draw_notice_(AppView &v);
   void draw_button_(AppView &v, const Rect &r, const std::string &label, bool focused, bool primary);
   Rect buttons_area_(const AppView &v) const;
+  // "Start my day": its words while HA offers it, else "".
+  std::string start_day_label_() const;
+  void start_day_();
+  void day_started_();
 
   Hub *hub_{nullptr};
   Presser presser_;
@@ -124,6 +138,18 @@ class HabiticaApp : public esphome::Component {
   int message_seconds_{6};
   std::vector<std::pair<std::string, std::string>> follows_;  // (field, entity)
   std::vector<Button> buttons_;
+  int start_button_{-1};  // The start_day button's index in buttons_.
+  // Pressed, and HA has not taken the button away yet: the banners hide
+  // meanwhile, so a second tap sends nothing.
+  bool starting_{false};
+  uint32_t starting_at_{0};
+#ifdef USE_DARUMA_HABITS
+  HabitsApp *habits_{nullptr};
+#endif
+#ifdef USE_DARUMA_TASKS
+  std::string task_lists_;
+  std::vector<TaskList *> lists_;
+#endif
   esphome::ESPPreferenceObject pref_;
 
   bool open_{false};

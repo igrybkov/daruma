@@ -63,6 +63,7 @@ class ToCode(unittest.TestCase):
             "hp_max": 50.0,
             "hurt_threshold": 1.5,
             "message_seconds": 6,
+            "task_lists": "",
             # Out of order, and a stat and a button left out.
             "stats": {"level": "sensor.hero_level", "health": "sensor.hero_health", "inn": "switch.hero_inn"},
             "buttons": {"revive": "button.hero_revive", "potion": "button.hero_potion"},
@@ -95,15 +96,16 @@ class HabitsLink(unittest.TestCase):
         "hp_max": 50.0,
         "hurt_threshold": 1.0,
         "message_seconds": 6,
+        "task_lists": "",
         "stats": {},
         "buttons": {},
     }
 
-    def run_with(self, config):
+    def run_with(self, config, **over):
         real = habitica.CORE.config
         habitica.CORE.config = config
         try:
-            return run_to_code(self.CONF)
+            return run_to_code(self.CONF | over)
         finally:
             habitica.CORE.config = real
 
@@ -115,6 +117,32 @@ class HabitsLink(unittest.TestCase):
         for config in (None, {}, {"daruma_habits": None}):
             fake = self.run_with(config)
             self.assertNotIn("attach_habits", [name for name, _ in fake.added])
+
+
+class TaskListsLink(unittest.TestCase):
+    """With a prefix and Tasks copies in the build, each copy may show Start my day."""
+
+    CONF = HabitsLink.CONF
+    run_with = HabitsLink.run_with
+
+    LISTS = {"daruma_tasks": [{"id": "tasks_list"}, {"id": "dailies_list"}]}
+
+    def test_attaches_every_tasks_copy(self):
+        fake = self.run_with(self.LISTS, task_lists="todo.hero_")
+        self.assertEqual(
+            fake.added[-3:],
+            [
+                ("set_task_lists", ("todo.hero_",)),
+                ("attach_list", ("var:tasks_list",)),
+                ("attach_list", ("var:dailies_list",)),
+            ],
+        )
+
+    def test_nothing_without_a_prefix_or_a_copy(self):
+        for config, prefix in ((self.LISTS, ""), ({}, "todo.hero_"), ({"daruma_tasks": None}, "todo.hero_")):
+            names = [name for name, _ in self.run_with(config, task_lists=prefix).added]
+            self.assertNotIn("set_task_lists", names)
+            self.assertNotIn("attach_list", names)
 
 
 class Schema(unittest.TestCase):

@@ -122,6 +122,22 @@ default, as in Habitica.
   it spends 25 gold.
 - The tile on the app board reads "Lv 12 · HP 45".
 
+### Start my day in the lists
+
+Until your day starts, Habitica still holds yesterday's habit counts and
+dailies. While Home Assistant offers Start my day, these apps show a
+"Start my day" button over their list:
+
+- the Habits app;
+- each Tasks copy on a Habitica to-do list, one whose entity starts with
+  `todo.<user>_`, such as Dailies and To-dos.
+
+Their tiles on the app board say "Start my day" too. The list stays
+under the button, so you can tick yesterday's dailies first. A tap
+starts the day. Once Home Assistant takes the button away, the lists
+fetch today's counts and dailies. Other lists, such as a shopping list,
+never show it.
+
 ### Reactions
 
 | When | State | Kind | Without its own animation |

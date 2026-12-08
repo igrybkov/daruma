@@ -43,6 +43,8 @@ CONFIG_SCHEMA = cv.Schema(
 
 
 async def to_code(config):
+    # Other modules may hook into the lists (the habitica module's banner).
+    cg.add_define("USE_DARUMA_TASKS")
     var = cg.new_Pvariable(config[CONF_ID])
     await cg.register_component(var, config)
     cg.add(var.set_font(await cg.get_variable(config[CONF_FONT])))

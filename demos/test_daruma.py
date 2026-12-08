@@ -411,3 +411,40 @@ def test_play_random_event(device):
     event = expect(device).to_fire_event("esphome.daruma_random_event", persona="pixel_corgi", manual="true")
     assert event.data["name"] in {"look_out_window", "lick_paw", "scratch_nose", "sneeze", "walk_q", "bathroom"}
     assert len(played(device)) == 1
+
+
+START_DAY = "button.demo_hero_start_my_day"
+
+
+def _open_tasks(device):
+    device.tap(160, 100)
+    device.get_by_text("More").tap()
+    device.get_by_role("tile", name="Tasks").tap()
+
+
+def test_start_my_day_over_a_habitica_list(device):
+    # The Tasks copy reads Habitica's dailies, and the day has not started.
+    device.set("Tasks entity", "todo.demo_hero_dailies")
+    device.ha_state(START_DAY, "unknown")
+    _open_tasks(device)
+    banner = device.get_by_role("button", "Start my day")
+    expect(banner).to_be_visible()
+    # Yesterday's dailies stay below it, to tick first.
+    row = device.get_by_role("row", name="Water the fern")
+    row.tap()
+    expect(row).to_have_value("done")
+    expect(device).to_match_screenshot("start_day")
+    banner.tap()
+    assert device.data.controlled[-1] == ("button.press", START_DAY)
+    # The day starts: HA takes the button away, and the list comes again.
+    device.data.tasks[0].done = False
+    device.ha_state(START_DAY, "unavailable")
+    expect(row).to_have_value("")
+    expect(banner).to_be_hidden()
+
+
+def test_other_lists_have_no_start_my_day(device):
+    device.ha_state(START_DAY, "unknown")
+    _open_tasks(device)
+    expect(device.get_by_role("row", name="Water the fern")).to_be_visible()
+    expect(device.get_by_role("button", "Start my day")).to_be_hidden()

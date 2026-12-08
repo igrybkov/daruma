@@ -106,3 +106,28 @@ def test_quest_progress_shows_in_the_notice_line(device):
     # It goes away on its own.
     device.advance(6)
     expect(device.get_by_role("notice")).to_be_hidden()
+
+
+START_DAY = "button.demo_hero_start_my_day"
+
+
+def test_start_my_day_over_the_list(device):
+    # Before the day starts, Habitica holds yesterday's counts.
+    device.ha_state(START_DAY, "unknown")
+    tile = _board(device)
+    expect(tile).to_have_value("Start my day")
+    tile.tap()
+    banner = device.get_by_role("button", "Start my day")
+    expect(banner).to_be_visible()
+    # Yesterday's habits stay below it.
+    expect(device.get_by_role("row", "Drink water")).to_have_value("+3 today")
+    expect(device).to_match_screenshot("start_day")
+    banner.tap()
+    assert device.data.controlled[-1] == ("button.press", START_DAY)
+    # A second tap sends nothing while HA starts the day.
+    expect(banner).to_be_hidden()
+    # The day starts: HA takes the button away, and the list comes again.
+    device.data.habits[0].count_up = 0
+    device.ha_state(START_DAY, "unavailable")
+    expect(device.get_by_role("row", "Drink water")).to_have_value("+0 today")
+    expect(banner).to_be_hidden()

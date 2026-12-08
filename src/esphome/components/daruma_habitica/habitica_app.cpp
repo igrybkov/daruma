@@ -22,12 +22,17 @@ static const char *const CLASSES[] = {"warrior", "rogue", "wizard", "healer"};
 // The potion asks first; the question goes away on its own after this long.
 static const uint32_t CONFIRM_MS = 10000;
 static const char *const POTION = "potion";
+static const char *const START_DAY = "start_day";
+// After a press, the banners wait this long for HA to take the button away.
+static const uint32_t STARTING_MS = 30000;
 
 void HabiticaApp::follow(const std::string &field, const std::string &entity) {
   this->follows_.emplace_back(field, entity);
 }
 
 void HabiticaApp::add_button(const std::string &key, const std::string &entity) {
+  if (key == START_DAY)
+    this->start_button_ = (int) this->buttons_.size();
   this->buttons_.push_back(Button{key, entity, false});
 }
 
@@ -49,7 +54,11 @@ void HabiticaApp::setup() {
   for (size_t i = 0; i < this->buttons_.size(); i++) {
     api->subscribe_home_assistant_state(this->buttons_[i].entity, {}, [this, i](esphome::StringRef s) {
       // A button never pressed is "unknown", and still available.
+      const bool was = this->buttons_[i].available;
       this->buttons_[i].available = std::string(s.c_str(), s.size()) != "unavailable";
+      // HA takes "Start my day" away once the day has started.
+      if ((int) i == this->start_button_ && was && !this->buttons_[i].available)
+        this->day_started_();
       this->changed_();
     });
   }
@@ -70,6 +79,10 @@ void HabiticaApp::loop() {
         b.available = false;
       this->changed_();
     }
+  }
+  if (this->starting_ && esphome::millis() - this->starting_at_ >= STARTING_MS) {
+    this->starting_ = false;
+    this->changed_();
   }
   if (this->confirm_ && (int32_t) (esphome::millis() - this->confirm_until_ms_) >= 0) {
     this->confirm_ = false;
@@ -107,9 +120,57 @@ void HabiticaApp::apply_reply(const HabiticaStats &news, const std::string &drop
   this->set_timeout("habitica_drop", wait, [this, drop]() { this->event("drop", drop); });
 }
 
+std::string HabiticaApp::start_day_label_() const {
+  if (this->start_button_ < 0 || this->starting_ || !this->connected_ || !this->buttons_[this->start_button_].available)
+    return "";
+  return this->word_(START_DAY);
+}
+
+void HabiticaApp::start_day_() {
+  if (this->start_button_ < 0 || this->start_day_label_().empty())
+    return;
+  this->starting_ = true;
+  this->starting_at_ = esphome::millis();
+  this->press_(this->start_button_);
+}
+
+// The day started: the lists fetch today's counts and dailies.
+void HabiticaApp::day_started_() {
+  ESP_LOGI(TAG, "The day started");
+  this->starting_ = false;
+#ifdef USE_DARUMA_HABITS
+  if (this->habits_ != nullptr)
+    this->habits_->refresh_idle();
+#endif
+#ifdef USE_DARUMA_TASKS
+  for (TaskList *list : this->lists_) {
+    if (list->is_todo() && list->source().rfind(this->task_lists_, 0) == 0)
+      list->refresh();
+  }
+#endif
+}
+
+#ifdef USE_DARUMA_TASKS
+void HabiticaApp::attach_list(TaskList *list) {
+  this->lists_.push_back(list);
+  Banner banner;
+  banner.text = [this, list]() {
+    const bool habitica = list->is_todo() && list->source().rfind(this->task_lists_, 0) == 0;
+    return habitica ? this->start_day_label_() : std::string();
+  };
+  banner.press = [this]() { this->start_day_(); };
+  list->set_banner(banner);
+}
+#endif
+
 #ifdef USE_DARUMA_HABITS
 void HabiticaApp::attach_habits(HabitsApp *habits) {
+  this->habits_ = habits;
   habits->set_header([this](AppView &v, const Rect &row) { this->draw_header(v, row); });
+  Banner banner;
+  banner.text = [this]() { return this->start_day_label_(); };
+  banner.press = [this]() { this->start_day_(); };
+  habits->set_banner(banner);
   habits->add_on_reply([this](const HabitReply &r) {
     HabiticaStats news;
     if (r.has_stats) {

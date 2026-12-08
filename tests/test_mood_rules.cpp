@@ -99,24 +99,11 @@ static void test_nudges_never_reach_sad() {
   CHECK(h >= -50);
 }
 
-static void test_cooled_down() {
-  // Never startled: free to go.
-  CHECK(cooled_down(0, 5, 300000));
-  // Inside the cooldown: not yet. At its end: yes.
-  CHECK(!cooled_down(1000, 2000, 300000));
-  CHECK(!cooled_down(1000, 300999, 300000));
-  CHECK(cooled_down(1000, 301000, 300000));
-  // Across the millis() wrap.
-  CHECK(!cooled_down(0xFFFFFF00u, 0x100u, 300000));
-  CHECK(cooled_down(0xFFFFFF00u, 300000u, 300000));
-}
-
 int main() {
   test_fade();
   test_fade_settles_faster_when_sad();
   test_lower();
   test_nudges_never_reach_sad();
-  test_cooled_down();
   if (failures != 0) {
     std::printf("%d failure(s)\n", failures);
     return 1;

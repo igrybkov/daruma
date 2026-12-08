@@ -100,17 +100,13 @@ the build fails.
 The mood comes from happiness, -100 to 100. Below -50 the device is sad.
 Above 50 it is happy. In between it is neutral.
 
-Events move it: a pet adds 10, a startle takes 10, a finished pomodoro adds
+Events move it: a pet adds 10, a finished pomodoro adds
 10 or more. Every 15 minutes it fades toward 0, unless it changed in the
 last 15 minutes. The device should read as a cheerful partner, so a bad
 mood fades faster than a good one. `happiness_fade_up` and
 `happiness_fade_down` in `core.yaml` set the rates, in percent per tick.
 
-A nudge lowers happiness only down to a floor. Nudges alone can't make the
-device sad. There are two:
-
-- Behind on the daily goal: `pomo_behind_penalty` and `pomo_behind_floor`.
-- A startle from a loud noise: `startle_penalty` and `startle_floor`. A
-  sound peak above `loud_noise_threshold` (dBFS) startles the device, at
-  most once per `loud_noise_cooldown` seconds. The rules live in `mood_rules.h`, with a host test in
+A nudge, such as "behind on the daily goal", lowers happiness only down to a
+floor (`pomo_behind_floor`, 0 by default). Nudges alone can't make the
+device sad. The rules live in `mood_rules.h`, with a host test in
 `tests/test_mood_rules.cpp`.

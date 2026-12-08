@@ -1,7 +1,7 @@
 """Text fonts with emoji: each wraps an ESPHome font and takes its place.
 
     daruma_text:
-      emoji: noto_color     # none, noto_mono, noto_color or twemoji
+      emoji: noto_color     # noto_mono (default), noto_color, twemoji or none
       edges: soft           # sharp or soft
       skin_tone: none       # none (yellow), light, medium_light, medium,
                             # medium_dark or dark
@@ -69,7 +69,7 @@ FONT_SCHEMA = cv.Schema(
 
 CONFIG_SCHEMA = cv.Schema(
     {
-        cv.Optional(CONF_EMOJI, default="none"): cv.one_of(*emoji_build.STYLES, lower=True),
+        cv.Optional(CONF_EMOJI, default="noto_mono"): cv.one_of(*emoji_build.STYLES, lower=True),
         cv.Optional(CONF_EDGES, default="sharp"): cv.one_of(*emoji_build.EDGES, lower=True),
         cv.Optional(CONF_SKIN_TONE, default="none"): cv.one_of(*emoji_build.TONES, lower=True),
         cv.Optional(CONF_VERSION): cv.string_strict,

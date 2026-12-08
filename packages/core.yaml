@@ -63,11 +63,11 @@ substitutions:
   # on this small screen.
   font_family: Manrope
 
-  # Emoji in text from HA, such as task and habit titles. none drops them.
-  # noto_mono draws Noto Emoji in the text's color. noto_color and twemoji
-  # draw them in color. All draw joined emoji and flags. Flash: 125 to
+  # Emoji in text from HA, such as task and habit titles. noto_mono draws
+  # Noto Emoji in the text's color. noto_color and twemoji draw them in
+  # color. All draw joined emoji and flags. none drops them. Flash: 125 to
   # 205 KB for noto_mono, 325 to 445 KB for a color style.
-  emoji: none
+  emoji: noto_mono
   # sharp or soft. Soft edges blend into the background; they cost about
   # a third more flash.
   emoji_edges: sharp

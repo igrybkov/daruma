@@ -568,7 +568,8 @@ build.
 
 Titles and messages from Home Assistant often hold emoji. Every text the
 device prints goes through one text font (`daruma_text:`, set up in
-`core.yaml`). It draws what the font has and leaves out the rest. Which
+`core.yaml`). It draws what the font has and leaves out the rest. By
+default it draws Noto Emoji in the text's color, with sharp edges. Which
 emoji it draws is up to you, per device. Set it in the device file:
 
 ```yaml
@@ -581,8 +582,8 @@ substitutions:
 
 | `emoji` | Looks | Flash, about |
 |---|---|---|
-| `none` (default) | no emoji | 0 |
-| `noto_mono` | Noto Emoji, in the text's color | 125 to 205 KB |
+| `none` | no emoji | 0 |
+| `noto_mono` (default) | Noto Emoji, in the text's color | 125 to 205 KB |
 | `noto_color` | Noto Color Emoji | 325 to 425 KB |
 | `twemoji` | Twemoji | 350 to 445 KB |
 

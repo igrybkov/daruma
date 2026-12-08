@@ -193,6 +193,15 @@ def font(name, base, size=None):
     return entry
 
 
+class Defaults(unittest.TestCase):
+    def test_noto_mono_with_sharp_edges_one_set_and_no_tone(self):
+        conf = dt.CONFIG_SCHEMA({})
+        self.assertEqual(
+            (conf["emoji"], conf["edges"], conf["skin_tone"], conf["shrink"], conf["fonts"]),
+            ("noto_mono", "sharp", "none", True, []),
+        )
+
+
 class ToCode(unittest.TestCase):
     def test_none_wraps_the_fonts_without_emoji(self):
         fonts = [font("font_small", "glyphs"), font("font_menu", "menu_glyphs")]

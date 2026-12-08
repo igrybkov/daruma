@@ -980,7 +980,7 @@ dev = [
     { name = "daruma-shapes-pets", editable = "pixel/shapes-pets" },
     { name = "daruma-shapes-plants", editable = "pixel/shapes-plants" },
     { name = "daruma-shapes-rooms", editable = "pixel/shapes-rooms" },
-    { name = "esphome", marker = "python_full_version >= '3.12' and python_full_version < '3.15'", specifier = "==2026.11.1" },
+    { name = "esphome", marker = "python_full_version >= '3.12' and python_full_version < '3.15'", specifier = "==2026.11.2" },
     { name = "gitlint-core", specifier = "==0.19.1" },
     { name = "grimp", specifier = ">=3.5" },
     { name = "mutmut", specifier = "==3.8.1" },
@@ -992,7 +992,7 @@ dev = [
     { name = "pytest-xdist", specifier = ">=3.8" },
     { name = "pyyaml", specifier = ">=6" },
 ]
-esphome = [{ name = "esphome", marker = "python_full_version >= '3.12' and python_full_version < '3.15'", specifier = "==2026.11.1" }]
+esphome = [{ name = "esphome", marker = "python_full_version >= '3.12' and python_full_version < '3.15'", specifier = "==2026.11.2" }]
 lint = [
     { name = "gitlint-core", specifier = "==0.19.1" },
     { name = "pre-commit", specifier = "==4.7.0" },
@@ -1023,7 +1023,7 @@ test = [
     { name = "daruma-shapes-pets", editable = "pixel/shapes-pets" },
     { name = "daruma-shapes-plants", editable = "pixel/shapes-plants" },
     { name = "daruma-shapes-rooms", editable = "pixel/shapes-rooms" },
-    { name = "esphome", marker = "python_full_version >= '3.12' and python_full_version < '3.15'", specifier = "==2026.11.1" },
+    { name = "esphome", marker = "python_full_version >= '3.12' and python_full_version < '3.15'", specifier = "==2026.11.2" },
     { name = "grimp", specifier = ">=3.5" },
     { name = "mutmut", specifier = "==3.8.1" },
     { name = "pillow", specifier = ">=10" },
@@ -1271,7 +1271,7 @@ serial = [
 
 [[package]]
 name = "esphome"
-version = "2026.11.1"
+version = "2026.11.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "aioesphomeapi" },
@@ -1308,9 +1308,9 @@ dependencies = [
     { name = "voluptuous" },
     { name = "zeroconf" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/ba/d7/0538d8fdd480be93041947f9f0b96eeb976e6dd820b4709c5cda5cfbaf58/esphome-2026.11.1.tar.gz", hash = "sha256:fa5fbaa0ef6002206de66acdf36a38fe476f75b71792694ee3daadd44fd29580", size = 6400583, upload-time = "2026-11-25T06:56:12.336Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/21/a0/0447c77832c532c60327a918d19bf5f3fe2ac2154755ef10f50817d21725/esphome-2026.11.2.tar.gz", hash = "sha256:d768407c9a6f7fecbf34953f742e51ee1a381701b54f5e784c6f9c7adb880082", size = 6404052, upload-time = "2026-12-02T07:48:46.727Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/0f/fc/d7bd318bd7d75a05601f89f0e8599647ef07521da6f996bd5c2908ea6784/esphome-2026.11.1-py3-none-any.whl", hash = "sha256:f9c5b9127d8b36e0e48c178fd779c8c46542e9fbe96e734086dbb3decde0b222", size = 8559737, upload-time = "2026-11-25T06:56:09.483Z" },
+    { url = "https://files.pythonhosted.org/packages/15/d3/5f4ae87296e49539281e78e70bfe06f20af247e63ebceee2b32f80632664/esphome-2026.11.2-py3-none-any.whl", hash = "sha256:0514b5c5a275b88a230c4a216271cd7b4ad2d2150a3f9c2574bb01c1903b10ed", size = 8563420, upload-time = "2026-12-02T07:48:44.123Z" },
 ]
 
 [[package]]

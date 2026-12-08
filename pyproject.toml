@@ -82,7 +82,7 @@ dev = [
     { include-group = "coverage" },
 ]
 # The one place that names the ESPHome version the builds use.
-esphome = ["esphome==2026.11.1"]
+esphome = ["esphome==2026.11.2"]
 
 [tool.uv]
 # The root has a [project] for its version only. Don't build or install it.

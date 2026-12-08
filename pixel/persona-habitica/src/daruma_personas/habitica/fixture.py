@@ -65,8 +65,9 @@ SHOE = (78, 52, 40)
 PLUME = (214, 60, 70)
 BLADE = (226, 232, 240)
 HILT = (150, 100, 40)
-PET = (120, 200, 96)
-PET_SHADE = (84, 160, 72)
+PET = (240, 170, 90)  # Warm, to stand out on the meadow's grass.
+PET_SHADE = (204, 128, 64)
+PET_LINE = (92, 54, 36)
 PONY = (196, 150, 104)
 PONY_SHADE = (156, 112, 76)
 MANE = (90, 60, 44)
@@ -203,9 +204,10 @@ def pet() -> Image.Image:
     """A round pet, 81x99 like Habitica's, standing at its bottom left."""
     # pragma: no mutate block, fixture art pinned by hash in tests; a box past the edge or under another draws the same
     img, d = _art(27, 33)
-    d.ellipse((7, 24, 17, 32), fill=PET)
-    _boxes(d, PET_SHADE, (8, 31, 16, 32))
-    _boxes(d, PET, (8, 22, 9, 24), (15, 22, 16, 24))  # Ears.
+    _boxes(d, PET_LINE, (7, 21, 10, 25), (14, 21, 17, 25))  # Ears.
+    _boxes(d, PET, (8, 22, 9, 25), (15, 22, 16, 25))
+    d.ellipse((6, 23, 18, 32), fill=PET, outline=PET_LINE)
+    _boxes(d, PET_SHADE, (9, 30, 15, 31))
     _boxes(d, EYE, (10, 27, 10, 27), (14, 27, 14, 27))
     return _three(img)
 

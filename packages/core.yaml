@@ -122,6 +122,14 @@ api:
         change_by: int
       then:
         - lambda: id(daruma_hub).add_happiness(change_by);
+    # A nudge down that stops at a floor: lower_happiness(10, 0) can make
+    # the device neutral, never sad. Use it for gentle reminders.
+    - action: lower_happiness
+      variables:
+        amount: int
+        floor: int
+      then:
+        - lambda: id(daruma_hub).lower_happiness(amount, floor);
     # The wellbeing signal, 0..10 (a plant sensor, a sleep score); -1 = unset.
     - action: set_wellbeing
       variables:

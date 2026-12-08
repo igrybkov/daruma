@@ -1,0 +1,23 @@
+name: fade
+description: >-
+  A bad mood passes. Happiness set low makes the device sad. After the
+  15-minute hold, each tick fades it toward 0, faster than a good mood
+  would fade. A nudge with a floor lowers happiness, but only to the floor.
+personas: [Eyes]
+test_personas: [Eyes]
+steps:
+  - set: {Happiness level: -80}
+  - expect: {state: sad}
+  # Two decay ticks past the hold: -80 -> -68 -> -58 (15% each).
+  - skip: 1800
+  - expect: {entity: {name: Happiness level, value: -58}}
+  - skip: 900
+  - expect: {entity: {name: Happiness level, value: -50}, state: neutral}
+  # A nudge stops at its floor, and does nothing below it.
+  - set: {Happiness level: 15}
+  - action: {name: lower_happiness, amount: 10, floor: 0}
+  - expect: {entity: {name: Happiness level, value: 5}}
+  - action: {name: lower_happiness, amount: 10, floor: 0}
+  - expect: {entity: {name: Happiness level, value: 0}}
+  - action: {name: lower_happiness, amount: 10, floor: 0}
+  - expect: {entity: {name: Happiness level, value: 0}}

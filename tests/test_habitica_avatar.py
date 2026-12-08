@@ -567,7 +567,7 @@ def test_source_from(tmp_path):
 # Every fixture picture, pinned: a change to the drawing shows here first.
 # After a change you meant, look at the pictures, then update the hashes.
 FIXTURE_HASHES = {
-    "background_fixture_meadow": "59b627be33c95086",
+    "background_fixture_meadow": "8c4f030f7a40ba95",
     "skin_fixture": "4dafdcd115e5d20a",
     "skin_fixture_sleep": "f9011a0798507768",
     "slim_shirt_fixture": "0c9ff2b0ffb45f35",

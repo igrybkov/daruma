@@ -23,6 +23,7 @@ from daruma_pixel.pixelkit import Canvas
 from . import room
 from .compose import MOUNT_BODY, MOUNT_HEAD, PET, RIDER, Avatar
 
+HEADROOM = 2  # Room rows kept clear above the rider's head.
 PLAQUE_CLEAR = 17  # The first room column right of the pomodoro plaque (72 px from 6, at 5x), with a gap.
 BOOK = (11, 22, 19, 26)  # In the rider's body canvas: x0, y0, x1, y1, end exclusive.
 COVER, PAGE, PAGE_LINE = (122, 52, 40), (246, 238, 214), (190, 176, 150)
@@ -65,7 +66,13 @@ class Layers:
     @cached_property
     def body_at(self) -> tuple[int, int]:
         """Where the rider's 30x30 body canvas starts in the room."""
-        return room.ART_X + 8, room.ART_Y + (0 if self.avatars.mounted else 8)
+        return room.ART_X + 8, room.ART_Y + self.rider_drop + (0 if self.avatars.mounted else 8)
+
+    @cached_property
+    def rider_drop(self) -> int:
+        """How far down the rider (and mount) moves to keep HEADROOM rows above the head."""
+        box = self._rider_open.getbbox()
+        return 0 if box is None else max(0, HEADROOM - (room.ART_Y + box[1]))
 
     @cached_property
     def pet_shift(self) -> int:
@@ -97,7 +104,7 @@ class Layers:
     def foreground(self, pose: Pose) -> Image.Image:
         out = Image.new("RGBA", (room.W, room.H), (0, 0, 0, 0))
         rider = self._rider_closed if pose.eyes_closed else self._rider_open
-        out.alpha_composite(_moved(rider, room.ART_X + pose.dx, room.ART_Y + pose.dy))
+        out.alpha_composite(_moved(rider, room.ART_X + pose.dx, room.ART_Y + self.rider_drop + pose.dy))
         bx, by = self.body_at
         c = Canvas(room.W, room.H)
         if pose.book:

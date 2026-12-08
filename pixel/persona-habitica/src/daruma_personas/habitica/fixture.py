@@ -80,6 +80,7 @@ GRASS_EDGE = (70, 126, 58)
 PATH = (196, 170, 120)
 TRUNK = (110, 76, 50)
 LEAVES = (60, 118, 64)
+LEAVES_LIGHT = (84, 144, 80)
 ROCK = (140, 140, 150)
 FLOWER = (240, 220, 90)
 
@@ -238,16 +239,18 @@ def background() -> Image.Image:
     # pragma: no mutate block, fixture art pinned by hash in tests; a box past the edge or under another draws the same
     img, d = _art(47, 49)
     for i, color in enumerate(SKY):
-        _boxes(d, color, (0, i * 9, 46, i * 9 + 8))
-    _boxes(d, SKY[2], (0, 27, 46, 30))
-    d.polygon([(0, 31), (8, 25), (16, 29), (27, 22), (38, 28), (46, 24), (46, 34), (0, 34)], fill=HILL)
-    _boxes(d, GRASS, (0, 34, 46, 48))
-    _boxes(d, GRASS_EDGE, (0, 34, 46, 34))
-    d.polygon([(19, 48), (22, 35), (25, 35), (30, 48)], fill=PATH)
-    _boxes(d, TRUNK, (40, 26, 41, 38))
-    d.ellipse((35, 14, 46, 27), fill=LEAVES)
-    d.ellipse((1, 38, 6, 42), fill=ROCK)
-    for x, y in ((10, 44), (34, 41), (44, 46)):
+        _boxes(d, color, (0, i * 6, 46, i * 6 + 5))
+    _boxes(d, SKY[2], (0, 18, 46, 24))
+    d.polygon([(0, 18), (8, 15), (16, 20), (26, 13), (36, 19), (46, 16), (46, 28), (0, 28)], fill=HILL)
+    _boxes(d, GRASS, (0, 28, 46, 48))
+    _boxes(d, GRASS_EDGE, (0, 28, 46, 28))
+    d.polygon([(19, 48), (22, 29), (25, 29), (31, 48)], fill=PATH)
+    _boxes(d, TRUNK, (34, 22, 36, 38))
+    _boxes(d, TRUNK, (33, 37, 37, 38))
+    d.ellipse((27, 8, 43, 25), fill=LEAVES)
+    d.ellipse((30, 11, 35, 16), fill=LEAVES_LIGHT)
+    d.ellipse((1, 33, 7, 38), fill=ROCK)
+    for x, y in ((10, 40), (34, 39), (44, 44), (5, 45)):
         _boxes(d, FLOWER, (x, y, x, y))
     return _three(img)
 

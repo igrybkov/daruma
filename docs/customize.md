@@ -555,6 +555,7 @@ Built in:
 | Weather | [app_weather.yaml](../packages/app_weather.yaml) | now, today's high and low, rain, wind, the next hours |
 | Controls | [app_controls.yaml](../packages/app_controls.yaml) | a few HA entities with their live state; a tap toggles or runs one |
 | Settings | [app_settings.yaml](../packages/app_settings.yaml) | the device's switches; tap a row to flip it |
+| Character | [habitica.yaml](../packages/habitica.yaml) | a Habitica hero: HP, XP and MP bars, level, class, gold, and its HA buttons ([habitica.md](habitica.md)) |
 
 - **Order.** `daruma: apps: [tasks, calendar, weather, stats]` sets the
   order on the app board.
@@ -593,6 +594,10 @@ Built in:
 
   [examples/variant_apps.yaml](../examples/variant_apps.yaml) builds two of
   each.
+- **Due today only.** `due_today_only: "true"` on a Tasks copy hides
+  open items due after today, and open items with no due date. Use it for
+  a list that holds tomorrow's items too, such as Habitica's dailies:
+  [habitica.md](habitica.md).
 - **Your own app.** An app is a C++ class with its own screen, registered
   in a module's setup. [src/esphome/components/daruma_weather](../src/esphome/components/daruma_weather/)
   is a compact model to copy: one component, one package, one theme.

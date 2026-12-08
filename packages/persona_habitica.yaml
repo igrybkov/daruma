@@ -8,8 +8,9 @@
 #
 # As shipped it shows a made-up fixture avatar drawn in this repository,
 # so the repository's pictures hold no Habitica art. To show your own
-# avatar, give the package your look in a private persona (see
-# docs/habitica-avatar.md): the build reads it from Habitica's API and
+# avatar, override the options from your device YAML with
+# `- id: !extend habitica_avatar` (see docs/habitica-avatar.md). No private
+# persona is needed. The build reads your look from Habitica's API and
 # downloads the sprites on the machine that builds.
 #
 # Credits: the avatar art is Habitica's (habitica.com) and its artists',

@@ -96,6 +96,9 @@ daruma:
 ```
 
 `user` is the entity prefix from [Before you start](#before-you-start).
+The module works with any persona. To show your own Habitica avatar as
+the persona, see [habitica-avatar.md](habitica-avatar.md#your-own-avatar).
+
 The module reads these entities:
 
 - `sensor.<user>_health`, `_experience`, `_next_level`, `_mana`,

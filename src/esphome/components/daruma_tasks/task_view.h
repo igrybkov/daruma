@@ -5,7 +5,7 @@
 // AppView rectangle, so it fits any app area. Boards without touch move a
 // focus over the rows (NEXT, PREV) and check the focused one off (SELECT).
 // The list's banner, when another module sets one, sits over the rows and
-// takes the first focus slot.
+// is the first focus slot.
 
 #include <string>
 
@@ -22,7 +22,8 @@ class TaskView {
   // The app came on screen: back to the top, and fetch the list again.
   void on_open() {
     this->first_ = 0;
-    this->focus_.set_count(this->list_->items().size() + this->banner_slots_());
+    this->focus_.set_lead(this->list_->banner().shown() ? 1 : 0);
+    this->focus_.set_count(this->list_->items().size());
     this->focus_.reset();
     this->list_->refresh_soon();
   }
@@ -42,10 +43,6 @@ class TaskView {
   };
 
   Layout layout_(const AppView &v, int text_h, int reserved) const;
-  // 1 while the banner shows: it is focus slot 0, and the rows follow.
-  int banner_slots_() const { return this->list_->banner().shown() ? 1 : 0; }
-  // The focused row's index; -1 on the banner or with no focus.
-  int focused_item_() const { return this->focus_.valid() ? this->focus_.index() - this->banner_slots_() : -1; }
   int draw_banner_(AppView &v);
   void press_banner_();
   int total_rows_() const;

@@ -131,3 +131,14 @@ def test_start_my_day_over_the_list(device):
     device.ha_state(START_DAY, "unavailable")
     expect(device.get_by_role("row", "Drink water")).to_have_value("+0 today")
     expect(banner).to_be_hidden()
+
+
+def test_start_my_day_comes_back_when_ha_does_not_start_it(device):
+    device.ha_state(START_DAY, "unknown")
+    _board(device).tap()
+    banner = device.get_by_role("button", "Start my day")
+    banner.tap()
+    expect(banner).to_be_hidden()
+    # HA still offers the button half a minute later: the tap was lost.
+    device.advance(31)
+    expect(banner).to_be_visible()

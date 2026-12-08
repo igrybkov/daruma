@@ -37,7 +37,7 @@ class HabitsApp : public esphome::Component {
   // Draws a row over the list, such as the hero's stats.
   void set_header(Header header) { this->header_ = std::move(header); }
   // A wide button over the list while its text is not "". While it shows,
-  // the board tile says it too, and it takes the first focus slot.
+  // the board tile says it too, and it is the first focus slot.
   void set_banner(Banner banner) { this->banner_ = std::move(banner); }
   // Hears each score HA did, and each list that carries stats.
   void add_on_reply(ReplyListener listener) { this->listeners_.push_back(std::move(listener)); }
@@ -70,7 +70,6 @@ class HabitsApp : public esphome::Component {
   void select_(uint32_t now);
   std::string word_(const char *key) const;
   int rows_fit_() const;
-  void draw_banner_(AppView &v, int &top);
   void draw_message_(AppView &v, const std::string &text);
   void draw_row_(AppView &v, const Rect &r, size_t index, bool focused);
   void draw_button_(AppView &v, const Rect &r, bool up, const std::string &name);
@@ -79,12 +78,9 @@ class HabitsApp : public esphome::Component {
   void draw_scroll_(AppView &v, const Rect &area, int total);
   bool tap_(int x, int y);
   void move_focus_(bool forward);
-  // 1 while the banner shows: it is focus slot 0, and the habits follow.
   int banner_slots_() const { return this->banner_.shown() ? 1 : 0; }
-  // The focused habit's index; -1 on the banner or with no focus.
-  int focused_habit_() const;
   void press_banner_();
-  void select_input_(int total);
+  void draw_banner_(AppView &v, int &top);
 
   Hub *hub_{nullptr};
   HabitList list_;

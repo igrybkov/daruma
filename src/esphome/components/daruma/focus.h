@@ -12,6 +12,10 @@
 //   case Input::NEXT: focus.next(); first = focus.keep_visible(first, rows); return true;
 //   case Input::SELECT: toggle(focus.index()); return true;
 //   ... draw a ring around row focus.index() when AppView::focus is true.
+//
+// Lead slots come before the items, such as a banner over a list
+// (set_lead). The focus can rest on one: then on_lead() is true and
+// index() is -1. index(), set(), page() and keep_visible() count items only.
 
 #include <algorithm>
 
@@ -21,17 +25,31 @@ class FocusRing {
  public:
   explicit FocusRing(bool wrap = true) : wrap_(wrap) {}
 
-  // How many items there are. The focus stays on a valid one; with none it
-  // is -1.
+  // How many items there are. The focus stays on a valid slot; with none
+  // it is -1.
   void set_count(int count) {
-    this->count_ = std::max(0, count);
-    this->index_ = this->count_ == 0 ? -1 : std::max(0, std::min(this->index_, this->count_ - 1));
+    this->items_ = std::max(0, count);
+    this->slots_ = this->items_ + this->lead_;
+    this->slot_ = this->slots_ == 0 ? -1 : std::max(0, std::min(this->slot_, this->slots_ - 1));
   }
-  int count() const { return this->count_; }
-  int index() const { return this->index_; }
-  bool valid() const { return this->index_ >= 0; }
-  void set(int index) { this->index_ = this->count_ == 0 ? -1 : std::max(0, std::min(index, this->count_ - 1)); }
-  void reset() { this->set(0); }
+  // Slots before the items. The focus stays on the slot it was on.
+  void set_lead(int lead) {
+    lead = std::max(0, lead);
+    if (this->slot_ >= 0)
+      this->slot_ = std::max(0, this->slot_ + lead - this->lead_);
+    this->lead_ = lead;
+    this->set_count(this->items_);
+  }
+  int count() const { return this->items_; }
+  // The focused item; -1 on a lead slot or with no focus.
+  int index() const { return this->slot_ < this->lead_ ? -1 : this->slot_ - this->lead_; }
+  bool valid() const { return this->index() >= 0; }
+  bool on_lead() const { return this->slot_ >= 0 && this->slot_ < this->lead_; }
+  void set(int index) {
+    this->slot_ = this->slots_ == 0 ? -1 : std::max(0, std::min(index + this->lead_, this->slots_ - 1));
+  }
+  // The first slot: a lead slot when there is one.
+  void reset() { this->slot_ = this->slots_ == 0 ? -1 : 0; }
 
   // Moves on by one. At the end it wraps around (or stays, without wrap).
   // Returns true when the focus moved.
@@ -39,37 +57,40 @@ class FocusRing {
   bool prev() { return this->step_(-1); }
 
   // The page (of `per_page` items) the focus is on.
-  int page(int per_page) const { return per_page > 0 && this->index_ > 0 ? this->index_ / per_page : 0; }
+  int page(int per_page) const { return per_page > 0 && this->index() > 0 ? this->index() / per_page : 0; }
 
   // The first row to show so the focused row is in a window of `rows` rows
   // starting at `first`: unchanged when it already is.
   int keep_visible(int first, int rows) const {
-    if (this->index_ < 0 || rows <= 0)
+    const int index = this->index();
+    if (index < 0 || rows <= 0)
       return first;
-    if (this->index_ < first)
-      return this->index_;
-    if (this->index_ >= first + rows)
-      return this->index_ - rows + 1;
+    if (index < first)
+      return index;
+    if (index >= first + rows)
+      return index - rows + 1;
     return first;
   }
 
  protected:
   bool step_(int d) {
-    if (this->count_ == 0)
+    if (this->slots_ == 0)
       return false;
-    int i = this->index_ < 0 ? 0 : this->index_ + d;
-    if (i < 0 || i >= this->count_) {
+    int i = this->slot_ < 0 ? 0 : this->slot_ + d;
+    if (i < 0 || i >= this->slots_) {
       if (!this->wrap_)
         return false;
-      i = (i + this->count_) % this->count_;
+      i = (i + this->slots_) % this->slots_;
     }
-    const bool moved = i != this->index_;
-    this->index_ = i;
+    const bool moved = i != this->slot_;
+    this->slot_ = i;
     return moved;
   }
 
-  int count_{0};
-  int index_{-1};
+  int items_{0};
+  int lead_{0};
+  int slots_{0};  // Lead slots and items.
+  int slot_{-1};  // The focused slot.
   bool wrap_;
 };
 

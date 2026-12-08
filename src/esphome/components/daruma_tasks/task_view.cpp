@@ -69,12 +69,12 @@ void TaskView::clamp_scroll_() {
 
 void TaskView::draw(AppView &v) {
   const int text_h = text_height(v.display, v.text);
-  this->focus_.set_count(this->list_->items().size() + this->banner_slots_());
   const Layout l = this->layout_(v, text_h, this->draw_banner_(v));
   this->list_top_ = l.top - v.y;
   this->row_h_ = l.row_h;
   this->rows_ = l.rows;
   this->clamp_scroll_();
+  this->focus_.set_count(this->list_->items().size());
 
   const std::string dots = this->list_->has_glyph(0x2026) ? "…" : "...";
   switch (this->list_->state()) {
@@ -104,7 +104,7 @@ void TaskView::draw(AppView &v) {
         const int index = this->first_ + k;
         const int y = l.top + k * l.row_h;
         if (index < (int) items.size()) {
-          this->draw_row_(v, l, y, items[index], v.focus && index == this->focused_item_());
+          this->draw_row_(v, l, y, items[index], v.focus && index == this->focus_.index());
         } else {
           v.display.print(l.left + l.row_h, y + l.row_h / 2, v.text, v.theme.muted, TextAlign::CENTER_LEFT,
                           esphome::str_sprintf("+%d more", hidden).c_str(), v.theme.panel);
@@ -123,11 +123,12 @@ void TaskView::draw(AppView &v) {
 int TaskView::draw_banner_(AppView &v) {
   this->banner_rect_ = Rect{};
   const std::string label = this->list_->banner().label();
+  this->focus_.set_lead(label.empty() ? 0 : 1);
   if (label.empty())
     return 0;
   const int pad = std::max(4, v.w / 48);
   const Rect r{v.x + pad, v.y + pad, v.w - 2 * pad, v.px(BANNER_H)};
-  draw_banner(v, r, label, v.focus && this->focus_.index() == 0);
+  draw_banner(v, r, label, v.focus && this->focus_.on_lead());
   this->banner_rect_ = Rect{r.x - v.x, r.y - v.y, r.w, r.h};
   return r.h + v.px(BANNER_GAP);
 }
@@ -248,18 +249,15 @@ void TaskView::draw_notice_(AppView &v, int text_h) {
 
 bool TaskView::move_focus_(bool forward) {
   const bool rows = this->list_->state() == TaskList::State::READY && !this->list_->items().empty();
-  if (!rows && this->banner_slots_() == 0)
+  if (!rows && !this->list_->banner().shown())
     return false;  // Nothing to focus: the menu scrolls instead.
-  this->focus_.set_count((rows ? this->list_->items().size() : 0) + this->banner_slots_());
+  this->focus_.set_count(this->list_->items().size());
   if (forward) {
     this->focus_.next();
   } else {
     this->focus_.prev();
   }
-  // The banner stays put over the rows; a focused row scrolls into view.
-  const int item = this->focused_item_();
-  if (item >= 0)
-    this->first_ = std::max(std::min(this->first_, item), item - this->rows_ + 1);
+  this->first_ = this->focus_.keep_visible(this->first_, this->rows_);
   this->clamp_scroll_();
   return true;
 }
@@ -271,7 +269,7 @@ bool TaskView::input(Input input, int x, int y) {
     case Input::PREV:
       return this->move_focus_(false);
     case Input::SELECT: {
-      if (this->focus_.valid() && this->banner_slots_() > 0 && this->focus_.index() == 0) {
+      if (this->focus_.on_lead()) {
         this->press_banner_();
         return true;
       }
@@ -280,9 +278,9 @@ bool TaskView::input(Input input, int x, int y) {
         this->list_->refresh();
         return true;
       }
-      const int item = this->focused_item_();
-      if (state == TaskList::State::READY && item >= 0 && item < (int) this->list_->items().size())
-        this->list_->toggle(item);
+      this->focus_.set_count(this->list_->items().size());
+      if (state == TaskList::State::READY && this->focus_.valid())
+        this->list_->toggle(this->focus_.index());
       return true;
     }
     case Input::SWIPE_UP:  // Finger moves up: show what is below.

@@ -267,6 +267,48 @@ static void test_focus_ring() {
   CHECK(board.index() == 0 && board.page(4) == 0);
 }
 
+static void test_focus_ring_lead() {
+  // A banner over three rows: the banner is the first slot.
+  FocusRing f;
+  f.set_lead(1);
+  f.set_count(3);
+  f.reset();
+  CHECK(f.on_lead() && !f.valid() && f.index() == -1 && f.count() == 3);
+  CHECK(f.keep_visible(2, 2) == 2);  // On the banner, the rows stay put.
+  CHECK(f.next() && f.index() == 0 && !f.on_lead());
+  f.next();
+  f.next();
+  CHECK(f.index() == 2 && f.keep_visible(0, 2) == 1);
+  CHECK(f.next() && f.on_lead());  // Wraps to the banner.
+  CHECK(f.prev() && f.index() == 2);
+  f.set(1);
+  CHECK(f.index() == 1 && f.page(1) == 1);
+  // The banner goes: the same row keeps the focus.
+  f.set_lead(0);
+  CHECK(f.index() == 1 && !f.on_lead());
+  // It comes back: still the same row.
+  f.set_lead(1);
+  CHECK(f.index() == 1);
+  // Focused on the banner when it goes: the first row.
+  f.reset();
+  f.set_lead(0);
+  CHECK(f.index() == 0);
+  // A banner over no rows can hold the focus alone.
+  FocusRing empty;
+  empty.set_lead(1);
+  empty.set_count(0);
+  empty.reset();
+  CHECK(empty.on_lead() && !empty.valid());
+  empty.set_lead(0);
+  CHECK(empty.index() == -1 && !empty.on_lead() && !empty.next());
+  // A lead below 0 is none.
+  FocusRing none;
+  none.set_lead(-2);
+  none.set_count(2);
+  none.set(5);
+  CHECK(none.index() == 1 && !none.on_lead());
+}
+
 static void test_scheduler() {
   DisplayProfile lcd;
   lcd.min_frame_ms = 100;
@@ -421,6 +463,7 @@ int main(int argc, char **argv) {
   test_eyes();
   test_rect_cells();
   test_focus_ring();
+  test_focus_ring_lead();
   test_scheduler();
   test_gray();
   if (failures == 0)

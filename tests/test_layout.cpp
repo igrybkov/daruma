@@ -265,6 +265,14 @@ static void test_focus_ring() {
   board.next();
   board.next();
   CHECK(board.index() == 0 && board.page(4) == 0);
+  board.set(4);
+  CHECK(board.page(0) == 0 && board.page(-1) == 0 && board.page(1) == 4);
+  board.set(0);
+  CHECK(board.page(1) == 0);
+  // keep_visible: no rows leaves the window; one row follows the focus.
+  CHECK(board.keep_visible(2, 3) == 0);
+  board.set(4);
+  CHECK(board.keep_visible(2, 0) == 2 && board.keep_visible(0, 1) == 4);
 }
 
 static void test_focus_ring_lead() {
@@ -293,6 +301,9 @@ static void test_focus_ring_lead() {
   f.reset();
   f.set_lead(0);
   CHECK(f.index() == 0);
+}
+
+static void test_focus_ring_lead_edges() {
   // A banner over no rows can hold the focus alone.
   FocusRing empty;
   empty.set_lead(1);
@@ -301,6 +312,41 @@ static void test_focus_ring_lead() {
   CHECK(empty.on_lead() && !empty.valid());
   empty.set_lead(0);
   CHECK(empty.index() == -1 && !empty.on_lead() && !empty.next());
+  // The focus on the first row when the banner comes: it stays there.
+  FocusRing first;
+  first.set_count(3);
+  CHECK(first.valid() && first.index() == 0);
+  first.set_lead(1);
+  CHECK(first.index() == 0 && !first.on_lead());
+  // A lead before any items: none yet.
+  FocusRing fresh;
+  fresh.set_lead(1);
+  CHECK(fresh.count() == 0 && !fresh.valid());
+}
+
+static void test_focus_ring_set_and_reset() {
+  // An empty ring has no focus, whatever asks.
+  FocusRing nothing;
+  nothing.set(0);
+  CHECK(nothing.index() == -1 && !nothing.on_lead());
+  nothing.reset();
+  CHECK(nothing.index() == -1 && !nothing.on_lead());
+  // One item: set() reaches it, and below 0 means the first slot.
+  FocusRing one;
+  one.set_count(1);
+  one.set(0);
+  CHECK(one.index() == 0);
+  FocusRing low;
+  low.set_lead(1);
+  low.set_count(2);
+  low.set(-3);
+  CHECK(low.on_lead());
+  // Without wrap, PREV reaches the first slot.
+  FocusRing stop(false);
+  stop.set_lead(1);
+  stop.set_count(2);
+  stop.set(0);
+  CHECK(stop.prev() && stop.on_lead() && !stop.prev());
   // A lead below 0 is none.
   FocusRing none;
   none.set_lead(-2);
@@ -464,6 +510,8 @@ int main(int argc, char **argv) {
   test_rect_cells();
   test_focus_ring();
   test_focus_ring_lead();
+  test_focus_ring_lead_edges();
+  test_focus_ring_set_and_reset();
   test_scheduler();
   test_gray();
   if (failures == 0)

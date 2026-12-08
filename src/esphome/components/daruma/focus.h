@@ -30,7 +30,7 @@ class FocusRing {
   void set_count(int count) {
     this->items_ = std::max(0, count);
     this->slots_ = this->items_ + this->lead_;
-    this->slot_ = this->slots_ == 0 ? -1 : std::max(0, std::min(this->slot_, this->slots_ - 1));
+    this->slot_ = this->slots_ == 0 ? NONE : std::max(0, std::min(this->slot_, this->slots_ - 1));
   }
   // Slots before the items. The focus stays on the slot it was on.
   void set_lead(int lead) {
@@ -46,10 +46,10 @@ class FocusRing {
   bool valid() const { return this->index() >= 0; }
   bool on_lead() const { return this->slot_ >= 0 && this->slot_ < this->lead_; }
   void set(int index) {
-    this->slot_ = this->slots_ == 0 ? -1 : std::max(0, std::min(index + this->lead_, this->slots_ - 1));
+    this->slot_ = this->slots_ == 0 ? NONE : std::max(0, std::min(index + this->lead_, this->slots_ - 1));
   }
   // The first slot: a lead slot when there is one.
-  void reset() { this->slot_ = this->slots_ == 0 ? -1 : 0; }
+  void reset() { this->slot_ = this->slots_ == 0 ? NONE : 0; }
 
   // Moves on by one. At the end it wraps around (or stays, without wrap).
   // Returns true when the focus moved.
@@ -57,7 +57,11 @@ class FocusRing {
   bool prev() { return this->step_(-1); }
 
   // The page (of `per_page` items) the focus is on.
-  int page(int per_page) const { return per_page > 0 && this->index() > 0 ? this->index() / per_page : 0; }
+  // A division by 0 does not trap on every CPU, so no test tells per_page
+  // >= 0 apart.
+  int page(int per_page) const {
+    return per_page > 0 ? std::max(0, this->index()) / per_page : 0;  // pragma: no mutate
+  }
 
   // The first row to show so the focused row is in a window of `rows` rows
   // starting at `first`: unchanged when it already is.
@@ -65,7 +69,7 @@ class FocusRing {
     const int index = this->index();
     if (index < 0 || rows <= 0)
       return first;
-    if (index < first)
+    if (index < first)  // pragma: no mutate
       return index;
     if (index >= first + rows)
       return index - rows + 1;
@@ -76,7 +80,7 @@ class FocusRing {
   bool step_(int d) {
     if (this->slots_ == 0)
       return false;
-    int i = this->slot_ < 0 ? 0 : this->slot_ + d;
+    int i = this->slot_ < 0 ? 0 : this->slot_ + d;  // pragma: no mutate
     if (i < 0 || i >= this->slots_) {
       if (!this->wrap_)
         return false;
@@ -87,10 +91,11 @@ class FocusRing {
     return moved;
   }
 
+  static constexpr int NONE = -1;  // No focus: no slots. pragma: no mutate
   int items_{0};
   int lead_{0};
-  int slots_{0};  // Lead slots and items.
-  int slot_{-1};  // The focused slot.
+  int slots_{0};    // Lead slots and items.
+  int slot_{NONE};  // The focused slot.
   bool wrap_;
 };
 

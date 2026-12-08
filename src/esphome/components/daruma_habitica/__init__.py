@@ -23,7 +23,6 @@ CONF_BUTTONS = "buttons"
 CONF_HP_MAX = "hp_max"
 CONF_HURT_THRESHOLD = "hurt_threshold"
 CONF_MESSAGE_SECONDS = "message_seconds"
-CONF_TASK_LISTS = "task_lists"
 
 # The entities the sheet follows, by the field name habitica.h knows.
 STATS = ["health", "max_health", "experience", "next_level", "mana", "max_mana", "level", "class", "gold", "inn"]
@@ -45,10 +44,6 @@ CONFIG_SCHEMA = cv.Schema(
         cv.Required(CONF_HURT_THRESHOLD): cv.positive_float,
         # How long a drop's or a quest's words stay in the bubble.
         cv.Required(CONF_MESSAGE_SECONDS): cv.int_range(min=1, max=60),
-        # The start of the Habitica to-do lists' entity ids ("todo.<user>_").
-        # A Tasks copy whose to-do list starts with it shows "Start my day"
-        # while the day waits. "" for none.
-        cv.Optional(CONF_TASK_LISTS, default=""): cv.string,
     }
 ).extend(cv.COMPONENT_SCHEMA)
 
@@ -73,10 +68,3 @@ async def to_code(config):
     habits = (CORE.config or {}).get("daruma_habits")
     if habits:
         cg.add(var.attach_habits(await cg.get_variable(habits[CONF_ID])))
-    # Every Tasks copy, for "Start my day" over a Habitica list. Which copy
-    # shows it is decided at run time, from its entity setting.
-    lists = (CORE.config or {}).get("daruma_tasks") or []
-    if config[CONF_TASK_LISTS] and lists:
-        cg.add(var.set_task_lists(config[CONF_TASK_LISTS]))
-        for tasks in lists:
-            cg.add(var.attach_list(await cg.get_variable(tasks[CONF_ID])))

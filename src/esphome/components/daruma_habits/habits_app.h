@@ -6,15 +6,13 @@
 //
 // The package (packages/app_habits.yaml) runs the script through the hub's
 // gate for HA calls. Other modules may add a header row over the list
-// (set_header), a banner button under it (set_banner), and hear every
-// reply (add_on_reply). The habitica module uses all three, when it is in
-// the build.
+// (set_header) and hear every reply (add_on_reply). The habitica module
+// uses both, when it is in the build.
 
 #include <functional>
 #include <string>
 #include <vector>
 
-#include "esphome/components/daruma/banner.h"
 #include "esphome/components/daruma/focus.h"
 #include "esphome/components/daruma/hub.h"
 #include "esphome/components/json/json_util.h"
@@ -36,9 +34,6 @@ class HabitsApp : public esphome::Component {
   void set_max_items(int n) { this->list_.set_max_items(n); }
   // Draws a row over the list, such as the hero's stats.
   void set_header(Header header) { this->header_ = std::move(header); }
-  // A wide button over the list while its text is not "". While it shows,
-  // the board tile says it too, and it is the first focus slot.
-  void set_banner(Banner banner) { this->banner_ = std::move(banner); }
   // Hears each score HA did, and each list that carries stats.
   void add_on_reply(ReplyListener listener) { this->listeners_.push_back(std::move(listener)); }
   // The script entity from the setting. Anything but a script.* id is no source.
@@ -78,15 +73,10 @@ class HabitsApp : public esphome::Component {
   void draw_scroll_(AppView &v, const Rect &area, int total);
   bool tap_(int x, int y);
   void move_focus_(bool forward);
-  int banner_slots_() const { return this->banner_.shown() ? 1 : 0; }
-  void press_banner_();
-  void draw_banner_(AppView &v, int &top);
 
   Hub *hub_{nullptr};
   HabitList list_;
   Header header_;
-  Banner banner_;
-  Rect banner_rect_;  // From the last draw (app-area coordinates); empty when hidden.
   std::vector<ReplyListener> listeners_;
   bool open_{false};
   bool enabled_{true};

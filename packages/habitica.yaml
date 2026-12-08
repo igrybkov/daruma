@@ -24,13 +24,6 @@
 # available. A tap presses the HA button. The potion asks first: it spends
 # 25 gold. The board tile reads "Lv 12 · HP 45".
 #
-# Start my day in the lists: until the day starts, Habitica still holds
-# yesterday's counts and dailies. While HA offers Start my day, the Habits
-# app and each Tasks copy on a Habitica to-do list (todo.<user>_*) show a
-# "Start my day" button over the list, and their board tiles say it too.
-# The list stays below it, so you can tick yesterday's dailies first. Once
-# HA takes the button away, the lists fetch today's.
-#
 # Skills: with `skills` set to a script made from "Daruma: Habitica
 # skills", the sheet gets a Skills button: the class's skills, grey with
 # the reason when not ready. A self or party skill asks first ("Ask before
@@ -126,7 +119,6 @@ daruma_habitica:
   hp_max: ${hp_max}
   hurt_threshold: ${hurt_threshold}
   message_seconds: ${event_seconds}
-  task_lists: todo.${user}_
   stats:
     health: sensor.${user}_health
     experience: sensor.${user}_experience

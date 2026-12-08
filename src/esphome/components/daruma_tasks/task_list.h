@@ -11,7 +11,6 @@
 #include <string>
 #include <vector>
 
-#include "esphome/components/daruma/banner.h"
 #include "esphome/components/font/font.h"
 #include "esphome/components/json/json_util.h"
 #include "esphome/core/component.h"
@@ -52,10 +51,6 @@ class TaskList : public esphome::Component {
   void set_checker(std::function<void(const std::string &id, bool done)> check) { this->check_ = std::move(check); }
   // Called after anything a screen shows changed.
   void set_on_change(std::function<void()> on_change) { this->on_change_ = std::move(on_change); }
-  // A wide button over the list while its text is not "", from another
-  // module (Habitica's "Start my day"). The view draws it.
-  void set_banner(Banner banner) { this->banner_ = std::move(banner); }
-  const Banner &banner() const { return this->banner_; }
 
   void loop() override;
   void dump_config() override;
@@ -137,7 +132,6 @@ class TaskList : public esphome::Component {
   std::function<void(int)> fetch_;
   std::function<void(const std::string &, bool)> check_;
   std::function<void()> on_change_;
-  Banner banner_;
 
   State state_{State::EMPTY};
   std::vector<TaskItem> items_;

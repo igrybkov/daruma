@@ -1,5 +1,67 @@
 # Changelog
 
+## [0.3.0](https://github.com/igrybkov/daruma/compare/v0.2.0...v0.3.0) (2026-12-08)
+
+
+### Features
+
+* **apps:** Habitica dailies and a focus habit blueprint ([db2cdad](https://github.com/igrybkov/daruma/commit/db2cdad68e8f0f91fc2a12e921c8e57dd016f324))
+* **apps:** Habitica dailies and a focus habit blueprint ([782b429](https://github.com/igrybkov/daruma/commit/782b4299ad55bf461c09b9bd5b0b32f8ba1f0231)), closes [#96](https://github.com/igrybkov/daruma/issues/96)
+* **habitica:** hero stats, reactions and the Character app ([8528b18](https://github.com/igrybkov/daruma/commit/8528b18e3896707236eaa9ba6b0c9cbacc9cbd15))
+* **habitica:** hero stats, reactions and the Character app ([0fe767c](https://github.com/igrybkov/daruma/commit/0fe767ccfd83b9c33c807727d095cafb996fc380)), closes [#96](https://github.com/igrybkov/daruma/issues/96)
+* **habitica:** skills, nudges and a morning card ([#102](https://github.com/igrybkov/daruma/issues/102)) ([76ceb4a](https://github.com/igrybkov/daruma/commit/76ceb4abf284bfce435f07c2704917c852de28fe))
+* **habitica:** Start my day over the Habits and Tasks lists ([0f85a37](https://github.com/igrybkov/daruma/commit/0f85a378bc84efc6af979f2228be71cef8d21ba9))
+* **habitica:** tell Home Assistant when the avatar look changed ([35a6b37](https://github.com/igrybkov/daruma/commit/35a6b37dd0e79d7469595e3fc16e66917972c353))
+* **habitica:** tell Home Assistant when the avatar look changed ([6c7f187](https://github.com/igrybkov/daruma/commit/6c7f1871658886afac907bff7db2817d27222173)), closes [#96](https://github.com/igrybkov/daruma/issues/96)
+* **habitica:** yesterday's activity before the day starts ([109886c](https://github.com/igrybkov/daruma/commit/109886c622ddf27b715530f424e1ee639d3caf67))
+* **habitica:** yesterday's activity before the day starts ([f1ee29d](https://github.com/igrybkov/daruma/commit/f1ee29dd14a4e3ff2515bd376a41d276876afe8f))
+* **habits:** a Habits app with plus and minus, and a Habitica script ([#100](https://github.com/igrybkov/daruma/issues/100)) ([371545b](https://github.com/igrybkov/daruma/commit/371545bbe6fffa38d1d206c15e37fe491f4f4bf2))
+* **menu:** open the quick panel from the top edge only ([a93b327](https://github.com/igrybkov/daruma/commit/a93b327984663ec0cdc5a844f6d9d11591479778))
+* **menu:** quick panel of switches on a swipe down ([997e033](https://github.com/igrybkov/daruma/commit/997e033daa5bb0c1ae9c0ba49d81d022cc04707f))
+* **menu:** quick panel of switches on a swipe from the top ([b7ed1f0](https://github.com/igrybkov/daruma/commit/b7ed1f0b718bff20736b2ee912a52e884f5cc7cb))
+* **mood:** let bad moods pass and cap the pace nudge ([81dcbd2](https://github.com/igrybkov/daruma/commit/81dcbd2812f237083ba93338fc7ffabd73d0d0f3))
+* **mood:** let neglect show, and let attention end it ([34ac4b3](https://github.com/igrybkov/daruma/commit/34ac4b35c2d5745a87e55c4f1568236e33d51945))
+* **pixel:** Habitica avatar compositor and fixture ([862c14f](https://github.com/igrybkov/daruma/commit/862c14f216a8ff07d6cec15733f68d5301a24984))
+* **pixel:** Habitica avatar persona ([#98](https://github.com/igrybkov/daruma/issues/98)) ([d81ed26](https://github.com/igrybkov/daruma/commit/d81ed264a756cd1aeb34d51bac9083c983b50017))
+* **pixel:** Habitica avatar persona at 5x over its background ([4484995](https://github.com/igrybkov/daruma/commit/448499581f7f09f391ee31946c6d575682fca9d5)), closes [#96](https://github.com/igrybkov/daruma/issues/96)
+* **text:** draw emoji in text, in a style each device picks ([0226e4b](https://github.com/igrybkov/daruma/commit/0226e4bda9ba6da33af328a45f277d26c45c8bb8))
+* **text:** draw emoji in text, in a style each device picks ([a8e2873](https://github.com/igrybkov/daruma/commit/a8e2873ae5c778f507ccc48e435a674ceb36afe5))
+* **text:** draw joined emoji in noto_mono ([d0ae307](https://github.com/igrybkov/daruma/commit/d0ae307a1e46d7938fc2f407c20ed4cff98b28c7))
+* **text:** draw noto_mono emoji by default ([eaff440](https://github.com/igrybkov/daruma/commit/eaff440b355e6e16d4c47a64a185b1b557b4541b))
+* **text:** size emoji from the text font, and speed up plain text ([1ecf52e](https://github.com/igrybkov/daruma/commit/1ecf52e751c82355f45e3e9c3a2e0d43fb5477e5))
+* **text:** store emoji at one size, and shrink them for smaller text ([1fd227a](https://github.com/igrybkov/daruma/commit/1fd227a510eaca51c241b58848afc51a4d1937b8))
+* **text:** store no color for clear emoji pixels ([b0d393c](https://github.com/igrybkov/daruma/commit/b0d393c4e715a630621db5e0d0c4d6688959bc13))
+
+
+### Bug Fixes
+
+* **core:** center the weather badge's digits ([#112](https://github.com/igrybkov/daruma/issues/112)) ([ce13838](https://github.com/igrybkov/daruma/commit/ce13838376a3bb35c5326c30f45e32f25d9ac9c7))
+* **habitica:** count only an HA client with state subscriptions ([92b76b9](https://github.com/igrybkov/daruma/commit/92b76b9dcdd0492b32ddfeeea98357232b5f400f))
+* **habitica:** the potion's question starts on Cancel ([1adfc1e](https://github.com/igrybkov/daruma/commit/1adfc1eac41d99a84a7759c098a4c7df544a1df7))
+* **menu:** drop redundant clamps in the quick grid ([e58a03d](https://github.com/igrybkov/daruma/commit/e58a03ded1c4708bb633892b86ba28ecd42035b8))
+* **mood:** end sadness on attention, and drop the noise startle ([41684ff](https://github.com/igrybkov/daruma/commit/41684ffaffcc8754d4801d4f176975e9e4998f8a))
+* **pixel:** carry the avatar's background on past its edges ([db40d2f](https://github.com/igrybkov/daruma/commit/db40d2fa63132b40ff49a5ab3dd99b14b87c214a))
+* **pixel:** keep the sprite cache apart from the Habitica component ([0316969](https://github.com/igrybkov/daruma/commit/03169696aa23a9b83b7f76a1fff2319980345bf1))
+* **pixel:** raise the avatar scene so the pet clears the info line ([b7ced5d](https://github.com/igrybkov/daruma/commit/b7ced5da1189b279e09e934d1ef7cc3e2ee36876))
+* **voice:** remove the loud-noise startle ([b83813d](https://github.com/igrybkov/daruma/commit/b83813dc2998384f97cfa0bae8490ac8e9f73640))
+* **voice:** startle once per cooldown, and never into sad ([27f6a7a](https://github.com/igrybkov/daruma/commit/27f6a7ac285a5483580f5d2b4a670ddbcf2aed73))
+
+
+### Reverts
+
+* drop the list banners for a Habitica-style sheet ([5963222](https://github.com/igrybkov/daruma/commit/59632222307f487a768ed9fef28be1c18dab5bda))
+
+
+### Documentation
+
+* **contributing:** a pull request shows a preview ([#109](https://github.com/igrybkov/daruma/issues/109)) ([2e96a1d](https://github.com/igrybkov/daruma/commit/2e96a1d9b75cb93834d75795372404d39e82791b))
+* **contributing:** pull requests land with a merge commit ([dfe0749](https://github.com/igrybkov/daruma/commit/dfe074939bbf069ecee7a1ea820f0275f90f6923))
+* **contributing:** pull requests land with a merge commit ([c15ed96](https://github.com/igrybkov/daruma/commit/c15ed96ae702c7e3108818c0eabd187edafbf4cf))
+* **contributing:** show every change in its pull request ([#108](https://github.com/igrybkov/daruma/issues/108)) ([c7ebbc2](https://github.com/igrybkov/daruma/commit/c7ebbc2ec9e22e8ad7de0efd5bc05a691370b954))
+* **customize:** change a shipped persona with !extend ([b1b65da](https://github.com/igrybkov/daruma/commit/b1b65da602940e0b988a127791ddfe9b75ae2728))
+* **habitica:** show your own avatar with !extend, not a private persona ([6181994](https://github.com/igrybkov/daruma/commit/61819941d964cad93c4dadf56291ea516e0964b6))
+* **habitica:** show your own avatar with !extend, not a private persona ([a528c6f](https://github.com/igrybkov/daruma/commit/a528c6f802445915858606d46d2a2c0cf1403bef))
+
 ## [0.2.0](https://github.com/igrybkov/daruma/compare/v0.1.0...v0.2.0) (2026-11-26)
 
 

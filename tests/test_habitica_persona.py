@@ -259,15 +259,41 @@ def test_the_edge_color_is_the_most_common_of_its_columns():
     assert room.side_colors(bg) == [(SKY, SKY), (GRASS, GRASS)]
 
 
+def test_an_edge_color_on_a_third_of_the_row_is_kept():
+    assert room.side_colors(stripes([SKY])) == [(SKY, SKY)]
+    bg = stripes([SKY], w=9)
+    bg.paste((*HILL, 255), (6, 0, 9, 1))  # The right third: as much as SHARE allows.
+    assert room.side_colors(bg) == [(SKY, HILL)]
+
+
+def test_the_right_edge_is_its_last_three_columns():
+    bg = stripes([SKY], w=9)
+    for x in (0, 6, 8):  # The last three hold more hill; the last two or four don't.
+        bg.putpixel((x, 0), (*HILL, 255))
+    assert room.side_colors(bg) == [(SKY, HILL)]
+
+
+def test_sides_fill_each_half_of_each_row():
+    out = room._sides([(SKY, HILL), (HAZE, GRASS)])
+    assert out.size == (room.W, 2)
+    half = room.W // 2
+    assert [out.getpixel((x, 0)) for x in range(room.W)] == [(*SKY, 255)] * half + [(*HILL, 255)] * half
+    assert [out.getpixel((x, 1)) for x in range(room.W)] == [(*HAZE, 255)] * half + [(*GRASS, 255)] * half
+
+
 def test_room_around_a_background():
     bg = stripes([SKY] * 20 + [GRASS] * 29)
-    bg.putpixel((0, 1), (1, 2, 3, 255))
+    bg.putpixel((0, 7), (1, 2, 3, 255))
+    bg.putpixel((1, 48), (4, 5, 6, 255))
     out = room.room(bg)
     assert out.size == (room.W, room.H) == (64, 48)
-    assert out.getpixel((8, 0)) == (1, 2, 3, 255)  # The top row is cut: row 1 is the room's row 0.
-    assert out.getpixel((0, 18)) == (*SKY, 255) and out.getpixel((63, 19)) == (*GRASS, 255)
-    assert out.getpixel((31, 18)) == (*SKY, 255) and out.getpixel((32, 19)) == (*GRASS, 255)
+    assert out.getpixel((8, 0)) == (1, 2, 3, 255)  # Seven rows are cut: row 7 is the room's row 0.
+    assert out.getpixel((0, 12)) == (*SKY, 255) and out.getpixel((63, 13)) == (*GRASS, 255)
+    assert out.getpixel((31, 12)) == (*SKY, 255) and out.getpixel((32, 13)) == (*GRASS, 255)
     assert out.getpixel((7, 0)) == (*SKY, 255) and out.getpixel((55, 47)) == (*GRASS, 255)
+    # The bottom row carries on below the background, to the room's bottom.
+    assert [out.getpixel((9, y)) for y in range(41, 48)] == [(4, 5, 6, 255)] * 7
+    assert out.getpixel((9, 40)) == (*GRASS, 255)
 
 
 def test_room_takes_any_picture_mode():
@@ -295,10 +321,19 @@ RIDING = {**fixture.USER, "items": {**fixture.USER["items"], "currentMount": fix
 
 def test_the_rider_and_book_follow_the_mount():
     standing, riding = habitica.FIXTURE_LAYERS, layers_for(RIDING)
-    assert standing.body_at == (16, 7)
-    assert riding.body_at == (16, -1)
-    assert standing.PROPS == {"focus": [(27, 29, 35, 33)]}
-    assert riding.PROPS == {"focus": [(27, 21, 35, 25)]}
+    assert standing.body_at == (16, 1)
+    assert riding.body_at == (16, -5)  # Dropped two rows: the plume clears the top.
+    assert standing.PROPS == {"focus": [(27, 23, 35, 27)]}
+    assert riding.PROPS == {"focus": [(27, 17, 35, 21)]}
+
+
+def test_a_tall_rider_drops_to_keep_headroom():
+    standing, riding = habitica.FIXTURE_LAYERS, layers_for(RIDING)
+    assert actor.HEADROOM == 2
+    assert standing.rider_drop == 0
+    assert riding.rider_drop == 2  # The plume's top is canvas row 7: room row 0 before the drop.
+    top = riding.foreground(actor.Pose()).getbbox()[1]
+    assert top == actor.HEADROOM
 
 
 def test_the_pet_clears_the_plaque():
@@ -351,8 +386,8 @@ def test_effects_rise_no_higher_than_their_top_on_a_mount():
 
 def test_the_book_moves_with_the_rider():
     layers = habitica.FIXTURE_LAYERS
-    still = layers.foreground(actor.Pose(book=True)).crop((27, 29, 35, 33))
-    moved = layers.foreground(actor.Pose(book=True, dx=1, dy=2)).crop((28, 31, 36, 35))
+    still = layers.foreground(actor.Pose(book=True)).crop((27, 23, 35, 27))
+    moved = layers.foreground(actor.Pose(book=True, dx=1, dy=2)).crop((28, 25, 36, 29))
     assert moved.tobytes() == still.tobytes()
 
 

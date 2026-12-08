@@ -1,8 +1,10 @@
 """The room: the avatar's Habitica background, widened to fill the screen.
 
 The background is 47x49 art pixels. At 5x, 48 rows fill the BOX-3's 240
-lines, so the top row (sky) is cut. 64 columns fill its 320, so the
-background stands in the middle with plain sides. Each row of a side
+lines. The background stands raised: its top rows (sky) are cut, and its
+bottom row carries on below it. So the pet's feet clear the info line at
+the bottom of the screen. 64 columns fill the 320, so the background
+stands in the middle with plain sides. Each row of a side
 carries on the color at that edge of the background, so sky bands and
 hills run on past the edge. A small thing at the edge, such as a tree's
 leaves, is not stretched: when its color is rare in the row, the side
@@ -18,7 +20,7 @@ from collections import Counter
 from PIL import Image
 
 W, H = 64, 48
-ART_X, ART_Y = 8, -1  # Where the avatar's 47x49 canvas sits in the room.
+ART_X, ART_Y = 8, -7  # Where the avatar's 47x49 canvas sits in the room.
 SKY = (150, 196, 236)  # Without a background.
 GROUND = (96, 156, 76)
 EDGE = 3  # Columns at each edge that set the side's color.
@@ -53,16 +55,26 @@ def room(background: Image.Image | None) -> Image.Image:
     if background is None or background.getbbox() is None:
         plain = [SKY] * (H * 2 // 3) + [GROUND] * (H - H * 2 // 3)
         return _sides([(color, color) for color in plain])
-    bg = background.convert("RGBA").crop((0, -ART_Y, background.width, background.height))
+    bg = _raised(background.convert("RGBA"))
     out = _sides(side_colors(bg))
     out.alpha_composite(bg, (ART_X, 0))
     return out
 
 
+def _raised(bg: Image.Image) -> Image.Image:
+    """The background as the room's rows: the top cut, the bottom row repeated below."""
+    kept = bg.crop((0, -ART_Y, bg.width, bg.height))
+    out = Image.new("RGBA", (bg.width, H))
+    out.paste(kept, (0, 0))
+    bottom = kept.crop((0, kept.height - 1, bg.width, kept.height))
+    for y in range(kept.height, H):
+        out.paste(bottom, (0, y))
+    return out
+
+
 def _sides(colors: list[tuple[Color, Color]]) -> Image.Image:
     """The room filled row by row: the left color on the left half, the right on the right."""
+    half = W // 2
     out = Image.new("RGBA", (W, len(colors)))
-    for y, (left, right) in enumerate(colors):
-        out.paste((*left, 255), (0, y, W // 2, y + 1))
-        out.paste((*right, 255), (W // 2, y, W, y + 1))
+    out.putdata([(*c, 255) for left, right in colors for c in [left] * half + [right] * (W - half)])
     return out

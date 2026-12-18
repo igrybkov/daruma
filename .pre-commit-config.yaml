@@ -31,5 +31,5 @@ repos:
         name: lizard
         entry: lizard -C 15 -w
         language: python
-        additional_dependencies: [lizard==1.26.1]
+        additional_dependencies: [lizard==1.26.2]
         types_or: [c++, c]
